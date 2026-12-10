@@ -1,42 +1,107 @@
-# das-pre — Luxor PMS (prototipo)
+# Luxor PMS · das-pre
 
-Prototipo simple de un sistema de gestión hotelera para un hotel pequeño, hecho para el curso
-**Diseño y Arquitectura de Software**. Implementa la arquitectura definida en el curso:
-**monolito modular en capas** con una única base de datos.
+Sistema de Control Interno (PMS) de un hotel pequeño en Arequipa, construido para el curso
+**Diseño y Arquitectura de Software (UNSA 2026-B)** a partir de la documentación de requisitos y de
+arquitectura del proyecto (catálogo de requisitos, 28 especificaciones, vistas lógica/procesos/física).
+Incluye un **asistente de IA** (CopilotKit) que consulta el sistema y registra operaciones con aprobación
+humana, servido por **ccapi** desde un servidor Oracle.
 
-| Capa | Archivo | Rol |
+Base: [`hackaton-starter`](https://github.com/S-kkipie/hackaton-starter) (Next 16 · Elysia · Better Auth · Drizzle/Postgres · Eden + TanStack Query · shadcn/ui · Tailwind v4 · Vitest · Biome).
+
+## Qué hace
+
+| Módulo (arquitectura) | Funciones | Referencias |
 |---|---|---|
-| Presentación | `public/index.html`, `src/server.js` | UI web y API REST con control de acceso por rol |
-| Aplicación / negocio | `src/services.js` | Un servicio por módulo (huéspedes, habitaciones, reservas, check-in/out, pagos, reportes, usuarios) |
-| Datos | `src/db.js` | Esquema SQLite, transacciones, respaldo |
+| Autenticación y control de acceso | Inicio de sesión, sesiones, baja lógica de cuentas, roles | RNF-0002 |
+| Usuarios y roles | Crear usuario, asignar rol, activar/desactivar, bitácora de auditoría | WIR_0012 |
+| Huéspedes | Registro (DNI 8 dígitos, teléfono 9, etc.), búsqueda, edición (documento inmutable), baja bloqueada con reservas/historial, categoría Frecuente/Ocasional | ESP-0017..0020 |
+| Habitaciones | Alta/edición/baja, estados Disponible·Reservada·Ocupada·Mantenimiento, panel de disponibilidad, tarifas | ESP-0005..0008 |
+| Reservas | Disponibilidad por fechas, crear/editar/confirmar/cancelar, origen directo/Booking/Airbnb con comisión manual, **sin doble reserva** | ESP-0001..0004 |
+| Check-in / Check-out | Ingreso desde Confirmada, salida con pago total, estadía al historial, +1 visita | WIR_0016/0017, ESP-0024 |
+| Pagos | Efectivo o transferencia (N° operación, entidad, fecha de acreditación), sin tarjeta ni pasarela; edición con auditoría; baja solo en reservas Pendiente/Cancelada | ESP-0025..0028 |
+| Historial | Estadías concluidas, inmutables; baja solo vencida la retención (3 años) | ESP-0021..0023 |
+| Reportes y estadísticas | Reporte financiero (ingresos, saldos, transacciones), exportación CSV, KPIs mensuales con comparativa, registro histórico, panel en tiempo real | ESP-0009..0016, WIR_0002 |
+| Asistente de IA | Chat lateral con herramientas de consulta y acciones con aprobación | ver abajo |
 
-Sin dependencias externas: solo Node.js ≥ 22.5 (usa `node:sqlite`).
+Roles: **Administrador** (ACT-0002) y **Gerente** (ACT-0001). El Gerente hereda todo, salvo eliminar
+reportes financieros (`ERR_0005`, ILA-0024). Las pantallas y mensajes siguen la línea base aprobada;
+el detalle y las contradicciones resueltas están en [`docs/TRAZABILIDAD.md`](docs/TRAZABILIDAD.md).
 
-## Ejecutar
+## Arquitectura
 
-```bash
-npm start            # http://localhost:3000
-npm test             # pruebas de la API
+Monolito modular en capas, una sola base de datos (decisión AT-ARQ-0002), con el patrón del starter:
+
+```
+src/core/<dominio>/
+  domain/    esquemas zod (única fuente de tipos)
+  server/    repository (Drizzle) → service (reglas de negocio, devuelve Result) → router (Elysia)
+  client/    hooks Eden/TanStack Query + UI shadcn
+src/server/  router raíz /api/v1, auth (Better Auth + admin plugin), respuestas y errores tipados
+src/app/     rutas Next (App Router): (app)/<módulo> + /api/copilotkit
 ```
 
-Usuarios de **demo** (cambiarlos antes de cualquier uso real): `admin/admin123`, `dueno/dueno123`, `recepcion/recepcion123`.
-Variables: `PORT`, `DB_FILE` (por defecto `luxor.db`), `BACKUP_DIR`.
+- **Una respuesta, un sobre:** `{response, code, status}`; los errores de negocio llevan además `reason`
+  (`ERR_0002`, `ERR_0008`…) con el texto exacto de la especificación en `src/core/common/mensajes.ts`.
+- **Concurrencia (RV_007, RNF-0005):** crear/editar reserva corre en una transacción que bloquea la habitación
+  (`SELECT … FOR UPDATE`, orden HABITACIONES → RESERVAS → CHECKIN → PAGOS) y re-verifica disponibilidad;
+  además la BD tiene una restricción `EXCLUDE USING gist` por rango de fechas como última barrera.
+- **Respaldo (RNF-0004):** servicio `backup` en Docker (diario a las 00:00, 14 días) y `scripts/backup.sh`.
+- **Disponibilidad (RNF-0001):** `GET /api/v1/health`; la app es sin estado (sesiones en BD) y escala por instancias.
+- **API documentada:** OpenAPI (Scalar) en `/api/v1/openapi` en desarrollo.
 
-## Requisitos implementados
+## Asistente de IA (CopilotKit + ccapi en Oracle)
 
-- **Huéspedes e historial:** registro (nombres, documento, procedencia, contacto), autocompletado por documento, historial de 3 años.
-- **Habitaciones:** tipos matrimonial/doble/triple/familiar con precio; estados Disponible, Reservada, Ocupada, Mantenimiento; listado de libres por fechas; no se elimina con reservas enlazadas; no pasa a Mantenimiento con reservas activas.
-- **Reservas:** estados Pendiente → Confirmada → Concluida / Cancelada; sin doble reserva (solapamiento); estadía por noche u horas; N.º de huéspedes; origen directo/booking/airbnb con comisión manual (sin API).
-- **Check-in / check-out:** solo desde reserva Confirmada; actualiza el estado de la habitación; permite salir con saldo (cuenta por cobrar) avisando al operador.
-- **Pagos:** efectivo, transferencia y Yape (sin tarjetas ni pasarelas). Transferencia/Yape exigen banco, fecha y N.º de operación. No se excede el saldo. Un pago solo se elimina si la reserva está Pendiente o Cancelada, y queda en bitácora.
-- **Reportes y estadísticas:** cuentas con saldo pendiente, reporte financiero por rango y medio, tablero (ocupación, entradas del día, dinero acumulado, cuentas pendientes).
-- **Usuarios y roles:** administrador (todo), gerente/dueño (solo consulta), recepcionista (operación diaria; no ve montos globales ni reportes). Bitácora de acciones.
-- **RNF:** autenticación y roles (RNF-0002), índices para búsqueda rápida (RNF-0003), respaldo automático diario a las 00:00 con `VACUUM INTO` (RNF-0004), transacciones para evitar carreras (concurrencia).
+```
+navegador ── CopilotSidebar (v2) ──► /api/copilotkit ──► BuiltInAgent ──► ccapi (Oracle, 127.0.0.1:18787)
+                │                         │ valida sesión          │         └─ tu sesión de Claude Code como API Anthropic
+                │                         └ herramientas de consulta (servicios del sistema)
+                └ acciones de escritura (human-in-the-loop): el modelo propone, la persona aprueba,
+                  se ejecutan en el navegador con su sesión y permisos
+```
 
-## Fuera de alcance (a propósito)
+- **Consulta** (servidor): huéspedes, disponibilidad, reservas, estado de habitaciones, resumen del día, pagos,
+  reporte financiero y estadísticas.
+- **Escritura** (navegador, con tarjeta *Aprobar/Rechazar*): registrar huésped, crear/confirmar/cancelar reserva,
+  check-in, check-out y registrar pago. El modelo nunca escribe por su cuenta.
+- La llave de ccapi vive solo en el servidor (`CCAPI_API_KEY`, `.env.local`) y se crea por proyecto:
+  `ssh oracle83 '~/ccapi/bin/ccapi key add das-pre'`. ccapi escucha solo en loopback del servidor, así que se llega
+  por **túnel SSH**: `./scripts/ccapi-tunnel.sh -f`. Sin llave el chat se desactiva y el resto funciona igual.
+- Nota de uso: ccapi gasta el plan de Claude Code de su dueño y está pensado para uso **personal**; el chat exige
+  sesión iniciada. No lo expongas a terceros.
 
-Pasarelas de pago, integración por API con OTAs, facturación electrónica, exportación a PDF/Excel y multi-hotel.
+## Puesta en marcha
 
-## Limitaciones conocidas
+Requisitos: Node 24, pnpm, Docker (para Postgres) y, para el chat, el túnel a ccapi.
 
-Las sesiones viven en memoria (se pierden al reiniciar) y no hay HTTPS ni límite de intentos de login: poner detrás de un proxy (p. ej. Nginx con TLS) para uso real.
+```bash
+pnpm install
+cp .env.example .env                       # ajusta DATABASE_URL y BETTER_AUTH_SECRET
+docker run -d --name luxor-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=luxor -p 54329:5432 postgres:17-alpine
+pnpm db:migrate                            # esquema + restricción de no-solapamiento
+pnpm db:seed --demo                        # usuarios (imprime contraseñas una vez), habitaciones y datos de ejemplo
+./scripts/ccapi-tunnel.sh -f               # opcional: IA   (+ CCAPI_API_KEY en .env.local)
+pnpm dev                                   # http://localhost:3000
+```
+
+Producción con Docker: `cp .env.example .env` (define `POSTGRES_PASSWORD`, `BETTER_AUTH_SECRET`,
+`CCAPI_API_KEY`) → `docker compose up -d --build` → `docker compose --profile tools run --rm seed`.
+
+## Calidad
+
+```bash
+pnpm check && pnpm typecheck && pnpm test      # lint (Biome), tipos, unitarias
+TEST_DATABASE_URL=postgres://… pnpm test       # + integración contra Postgres real
+```
+
+La integración cubre el flujo completo (confirmar → pagar → check-in → check-out → historial), el rechazo de
+10 reservas simultáneas de la misma habitación (gana exactamente una) y la restricción de la BD.
+
+## Decisiones y límites
+
+- **Stack:** la Vista Física propone Laravel/React; aquí se usa el stack del starter manteniendo la arquitectura
+  (capas, 8 módulos + panel, DAO↔repository, 8 tablas + bitácora transversal, despliegue por zonas con respaldo).
+- **Check-out con pago total** (regla de la arquitectura); `CHECKOUT_REQUIERE_PAGO_TOTAL=false` permite cuentas por cobrar.
+- **Fuera de alcance (a propósito):** pasarelas de pago, API con OTAs, facturación electrónica.
+- **Pendiente según las entrevistas de audio** (no están en la línea base aprobada): estado de limpieza visible para
+  recepción (housekeeping), cargos del restaurante a la habitación, inventario de cocina. Ver `docs/TRAZABILIDAD.md`.
+- Tema **siempre claro** (sin modo oscuro).

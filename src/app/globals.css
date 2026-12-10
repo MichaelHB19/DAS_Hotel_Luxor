@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Tema SIEMPRE claro: no hay modo oscuro ni selector de tema.
+   `dark:` queda atado a una clase `.dark` que la app nunca aplica (sin esto Tailwind usaría
+   la preferencia del sistema operativo). */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+    color-scheme: light;
+    --radius: 0.875rem;
+    --background: oklch(0.982 0.005 85);
+    --foreground: oklch(0.21 0.025 255);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.21 0.025 255);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.21 0.025 255);
+    --primary: oklch(0.31 0.065 255);
+    --primary-foreground: oklch(0.985 0.005 85);
+    --secondary: oklch(0.955 0.012 85);
+    --secondary-foreground: oklch(0.28 0.04 255);
+    --muted: oklch(0.96 0.008 85);
+    --muted-foreground: oklch(0.5 0.02 255);
+    --accent: oklch(0.945 0.035 85);
+    --accent-foreground: oklch(0.3 0.06 70);
+    --destructive: oklch(0.577 0.225 27);
+    --border: oklch(0.915 0.01 85);
+    --input: oklch(0.9 0.012 85);
+    --ring: oklch(0.68 0.12 80);
+    --gold: oklch(0.74 0.12 82);
+    --shadow-soft:
+        0 1px 2px oklch(0.25 0.03 255 / 0.05),
+        0 8px 24px -12px oklch(0.25 0.03 255 / 0.12);
+}
+
+@theme inline {
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-gold: var(--gold);
+    --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+    --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+    --shadow-soft: var(--shadow-soft);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background font-sans text-foreground antialiased;
+        background-image: radial-gradient(
+            60rem 30rem at 100% -10%,
+            oklch(0.93 0.05 85 / 0.55),
+            transparent 60%
+        );
+        background-attachment: fixed;
+    }
+    h1,
+    h2 {
+        @apply font-display tracking-tight;
+    }
+}

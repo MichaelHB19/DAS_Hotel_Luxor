@@ -1,0 +1,6 @@
+allowBuilds:
+    esbuild: true
+    # Telemetría de CopilotKit (se omite a propósito).
+    '@scarf/scarf': false
+minimumReleaseAgeExclude:
+  - '@copilotkit/a2ui-renderer@1.92.0'

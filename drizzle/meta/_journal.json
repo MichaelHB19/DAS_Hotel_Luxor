@@ -1,0 +1,20 @@
+{
+    "version": "7",
+    "dialect": "postgresql",
+    "entries": [
+        {
+            "idx": 0,
+            "version": "7",
+            "when": 1796867115133,
+            "tag": "0000_bd_luxor",
+            "breakpoints": true
+        },
+        {
+            "idx": 1,
+            "version": "7",
+            "when": 1796867116566,
+            "tag": "0001_reservas_exclusion",
+            "breakpoints": true
+        }
+    ]
+}

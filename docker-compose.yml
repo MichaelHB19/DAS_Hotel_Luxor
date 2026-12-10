@@ -1,0 +1,78 @@
+# Luxor PMS: base de datos + migraciones + app + respaldo diario a las 00:00 (RNF-0004).
+#   cp .env.example .env   (define BETTER_AUTH_SECRET, POSTGRES_PASSWORD, CCAPI_API_KEY)
+#   docker compose up -d --build
+#   docker compose --profile tools run --rm seed      # usuarios y habitaciones iniciales
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: luxor
+      POSTGRES_USER: luxor
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?define POSTGRES_PASSWORD}
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U luxor -d luxor"]
+      interval: 5s
+      retries: 10
+
+  migrate:
+    build: { context: ., target: tools }
+    environment:
+      DATABASE_URL: postgres://luxor:${POSTGRES_PASSWORD}@db:5432/luxor?sslmode=disable
+    depends_on: { db: { condition: service_healthy } }
+    restart: "no"
+
+  app:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    ports: ["${APP_PORT:-3000}:3000"]
+    environment:
+      DATABASE_URL: postgres://luxor:${POSTGRES_PASSWORD}@db:5432/luxor?sslmode=disable
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?define BETTER_AUTH_SECRET}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      # ccapi vive en el host (túnel SSH al servidor Oracle): desde el contenedor es host.docker.internal.
+      CCAPI_BASE_URL: ${CCAPI_BASE_URL:-http://host.docker.internal:18787}
+      CCAPI_API_KEY: ${CCAPI_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-sonnet-5-5}
+      CHECKOUT_REQUIERE_PAGO_TOTAL: ${CHECKOUT_REQUIERE_PAGO_TOTAL:-true}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  backup:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    volumes: ["./respaldos:/backups"]
+    depends_on: { db: { condition: service_healthy } }
+    # Espera hasta las 00:00 y respalda a diario; conserva 14 días.
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        while true; do
+          now=$$(date +%s); next=$$(( (now / 86400 + 1) * 86400 ))
+          sleep $$((next - now))
+          f=/backups/luxor-$$(date +%F).sql.gz
+          pg_dump -h db -U luxor --no-owner --clean --if-exists luxor | gzip -9 > $$f.tmp && mv $$f.tmp $$f
+          find /backups -name 'luxor-*.sql.gz' -mtime +14 -delete
+        done
+
+  seed:
+    profiles: [tools]
+    build: { context: ., target: tools }
+    command: ["pnpm", "db:seed"]
+    environment:
+      DATABASE_URL: postgres://luxor:${POSTGRES_PASSWORD}@db:5432/luxor?sslmode=disable
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-admin@luxor.local}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+      SEED_GERENTE_EMAIL: ${SEED_GERENTE_EMAIL:-gerente@luxor.local}
+      SEED_GERENTE_PASSWORD: ${SEED_GERENTE_PASSWORD:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+volumes:
+  pgdata:
