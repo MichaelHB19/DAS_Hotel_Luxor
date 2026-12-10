@@ -9,7 +9,8 @@ RUN pnpm install --frozen-lockfile
 
 FROM deps AS build
 COPY . .
-# Sin secretos en la imagen: la validación de entorno corre al arrancar, no al construir.
+ARG NEXT_PUBLIC_APP_URL
+ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 RUN SKIP_ENV_VALIDATION=1 pnpm build
 
 # Migraciones y semilla (necesitan tsx/drizzle): `docker compose run --rm migrate`.
