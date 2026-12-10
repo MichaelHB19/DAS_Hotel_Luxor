@@ -13,17 +13,11 @@ ARG NEXT_PUBLIC_APP_URL
 ENV NEXT_PUBLIC_APP_URL=$NEXT_PUBLIC_APP_URL
 RUN SKIP_ENV_VALIDATION=1 pnpm build
 
-# Migraciones y semilla (necesitan tsx/drizzle): `docker compose run --rm migrate`.
-FROM build AS tools
-CMD ["pnpm", "db:migrate"]
-
-FROM node:24-alpine AS runner
+FROM build AS runner
 ENV NODE_ENV=production PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
-RUN addgroup -S app && adduser -S app -G app
-COPY --from=build --chown=app:app /app/.next/standalone ./
-COPY --from=build --chown=app:app /app/.next/static ./.next/static
+RUN addgroup -S app && adduser -S app -G app && chown -R app:app /app
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --retries=3 CMD wget -qO- http://127.0.0.1:3000/api/v1/health || exit 1
-CMD ["node", "server.js"]
+CMD ["sh", "-c", "pnpm db:migrate && pnpm db:seed --demo && node .next/standalone/server.js"]
