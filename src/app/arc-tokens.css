@@ -4,8 +4,6 @@
  * `accent` de shadcn (fondo suave de hover) pasa a `--accent-soft` en globals.css.
  */
 :root {
-    --border-subtle: oklch(96.5% 0 0);
-    --border-strong: oklch(82% 0 0);
     /* Selection controls (switch, checkbox, radio, slider). --control-on fills a chosen control; --control-glyph is the check or dot drawn on it;
      thumbs stay white in both states so they always read against the track. Tuned per accent below so white thumbs hold on every hue. */
     --control-thumb: oklch(100% 0 0);
