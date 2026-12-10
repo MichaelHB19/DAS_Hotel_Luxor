@@ -10,7 +10,7 @@ export const useHuespedes = () => {
         queryClient.invalidateQueries({ queryKey: LIST_KEY });
 
     const useList = (query: HuespedSearch) =>
-        useQuery(client.get.queryOptions({ query }));
+        useQuery(client.get.queryOptions(query));
 
     const useHistorial = (id: string) =>
         useQuery(client({ id }).historial.get.queryOptions());
@@ -21,7 +21,10 @@ export const useHuespedes = () => {
             mutationFn: async (q: string) => {
                 const res = await queryClient.fetchQuery({
                     ...client.get.queryOptions({
-                        query: { q, page: 1, perPage: 5, nacionalidad: "" },
+                        q,
+                        page: 1,
+                        perPage: 5,
+                        nacionalidad: "",
                     }),
                     staleTime: 0,
                 });

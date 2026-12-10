@@ -34,7 +34,7 @@ export const useUsuarios = () => {
 
     const useBitacora = (query: z.infer<typeof bitacoraSearchSchema>) =>
         useQuery({
-            ...bitacora.get.queryOptions({ query }),
+            ...bitacora.get.queryOptions(query),
             placeholderData: (prev) => prev,
         });
 

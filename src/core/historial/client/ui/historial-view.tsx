@@ -4,6 +4,7 @@ import { EyeIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import type { z } from "zod";
+import { MENSAJES } from "@/core/common/mensajes";
 import { useHistorial } from "@/core/historial/client/hooks";
 
 import type { estadiaSchema } from "@/core/historial/domain/schemas";
@@ -12,6 +13,15 @@ import { ConfirmDialog } from "@/frontend/components/app/confirm-dialog";
 import { DataGrid } from "@/frontend/components/app/data-grid";
 import { PageHeader } from "@/frontend/components/app/page-header";
 import { StatusBadge } from "@/frontend/components/app/status-badge";
+import { Avatar } from "@/frontend/components/arc/avatar/avatar";
+import { FechaField } from "@/frontend/components/arc-fields";
+import {
+    Alert,
+    AlertContent,
+    AlertDescription,
+    AlertIcon,
+    AlertTitle,
+} from "@/frontend/components/motion/alert";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Dialog,
@@ -80,6 +90,17 @@ export function HistorialView() {
                 title="Historial de estadías"
                 description={`Estadías concluidas, de la más reciente a la más antigua. Son inmutables y se conservan ${RETENCION_ANIOS} años.`}
             />
+            <Alert
+                variant="info"
+                className="mb-4"
+                labels={{ dismiss: "Cerrar aviso" }}
+            >
+                <AlertIcon />
+                <AlertContent>
+                    <AlertTitle>Registros inmutables</AlertTitle>
+                    <AlertDescription>{MENSAJES.AVI_0008}</AlertDescription>
+                </AlertContent>
+            </Alert>
             <div className="mb-4 flex flex-wrap items-end gap-3">
                 <div className="flex min-w-60 flex-1 flex-col gap-1.5">
                     <Label htmlFor="his-q">
@@ -92,24 +113,25 @@ export function HistorialView() {
                         onChange={(e) => setQ(e.target.value)}
                     />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="his-desde">Desde</Label>
-                    <Input
+                <div className="w-44">
+                    <FechaField
                         id="his-desde"
-                        type="date"
+                        label="Desde"
                         value={desde}
-                        onChange={(e) => setDesde(e.target.value)}
+                        max={hasta || undefined}
+                        onValueChange={setDesde}
+                        showToday
                     />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="his-hasta">Hasta</Label>
-                    <Input
+                <div className="w-44">
+                    <FechaField
                         id="his-hasta"
-                        type="date"
+                        label="Hasta"
                         value={hasta}
                         min={desde || undefined}
-                        onChange={(e) => setHasta(e.target.value)}
+                        onValueChange={setHasta}
                         aria-invalid={rangoInvalido}
+                        showToday
                     />
                 </div>
             </div>
@@ -131,7 +153,8 @@ export function HistorialView() {
                         key: "hue",
                         header: "Huésped",
                         cell: (e) => (
-                            <span className="font-medium">
+                            <span className="flex items-center gap-2 font-medium">
+                                <Avatar name={e.huespedNombre} size="sm" />
                                 {e.huespedNombre}
                             </span>
                         ),
@@ -194,10 +217,17 @@ export function HistorialView() {
                         <DialogHeader>
                             <DialogTitle>Detalle de la estadía</DialogTitle>
                             <DialogDescription>
-                                Registro de solo lectura: el historial concluido
-                                no puede editarse.
+                                Registro de solo lectura.
                             </DialogDescription>
                         </DialogHeader>
+                        <Alert variant="warning" role="status">
+                            <AlertIcon />
+                            <AlertContent>
+                                <AlertDescription>
+                                    {MENSAJES.AVI_0008}
+                                </AlertDescription>
+                            </AlertContent>
+                        </Alert>
                         <dl className="grid grid-cols-2 gap-3">
                             <Dato label="Huésped">{detalle.huespedNombre}</Dato>
                             <Dato label="Documento">

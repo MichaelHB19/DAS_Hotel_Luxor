@@ -11,7 +11,7 @@ import {
 import type { Habitacion } from "@/core/habitacion/domain/types";
 import { ConfirmDialog } from "@/frontend/components/app/confirm-dialog";
 import { type Column, DataGrid } from "@/frontend/components/app/data-grid";
-import { NativeSelect } from "@/frontend/components/app/native-select";
+import { AppSelect } from "@/frontend/components/app/native-select";
 import { PageHeader } from "@/frontend/components/app/page-header";
 import { humanize, StatusBadge } from "@/frontend/components/app/status-badge";
 import { Button } from "@/frontend/components/ui/button";
@@ -175,22 +175,22 @@ export function HabitacionesScreen() {
         {
             label: "Disponibles",
             value: panel?.disponibles,
-            tone: "text-emerald-700 dark:text-emerald-300",
+            tone: "text-emerald-700",
         },
         {
             label: "Reservadas",
             value: panel?.reservadas,
-            tone: "text-blue-700 dark:text-blue-300",
+            tone: "text-blue-700",
         },
         {
             label: "Ocupadas",
             value: panel?.ocupadas,
-            tone: "text-rose-700 dark:text-rose-300",
+            tone: "text-rose-700",
         },
         {
             label: "Mantenimiento",
             value: panel?.mantenimiento,
-            tone: "text-orange-700 dark:text-orange-300",
+            tone: "text-orange-700",
         },
     ];
 
@@ -239,35 +239,31 @@ export function HabitacionesScreen() {
                         onChange={(e) => setQ(e.target.value)}
                     />
                 </div>
-                <div className="grid w-44 gap-1.5">
-                    <Label htmlFor="hab-f-estado">Estado</Label>
-                    <NativeSelect
+                <div className="w-44">
+                    <AppSelect
                         id="hab-f-estado"
+                        label="Estado"
                         value={estado}
-                        onChange={(e) => setEstado(e.target.value)}
-                    >
-                        <option value="">Todos</option>
-                        {ESTADOS_HABITACION.map((s) => (
-                            <option key={s} value={s}>
-                                {humanize(s)}
-                            </option>
-                        ))}
-                    </NativeSelect>
+                        onValueChange={setEstado}
+                        emptyLabel="Todos"
+                        options={ESTADOS_HABITACION.map((x) => ({
+                            value: x,
+                            label: humanize(x),
+                        }))}
+                    />
                 </div>
-                <div className="grid w-44 gap-1.5">
-                    <Label htmlFor="hab-f-tipo">Tipo</Label>
-                    <NativeSelect
+                <div className="w-44">
+                    <AppSelect
                         id="hab-f-tipo"
+                        label="Tipo"
                         value={tipo}
-                        onChange={(e) => setTipo(e.target.value)}
-                    >
-                        <option value="">Todos</option>
-                        {TIPOS_HABITACION.map((s) => (
-                            <option key={s} value={s}>
-                                {humanize(s)}
-                            </option>
-                        ))}
-                    </NativeSelect>
+                        onValueChange={setTipo}
+                        emptyLabel="Todos"
+                        options={TIPOS_HABITACION.map((x) => ({
+                            value: x,
+                            label: humanize(x),
+                        }))}
+                    />
                 </div>
             </div>
 

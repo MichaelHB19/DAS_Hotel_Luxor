@@ -10,14 +10,22 @@ import type { usuarioSchema } from "@/core/usuario/domain/schemas";
 import { authClient } from "@/frontend/auth/auth";
 import { ConfirmDialog } from "@/frontend/components/app/confirm-dialog";
 import { type Column, DataGrid } from "@/frontend/components/app/data-grid";
-import { NativeSelect } from "@/frontend/components/app/native-select";
 import { PageHeader } from "@/frontend/components/app/page-header";
+import { Avatar } from "@/frontend/components/arc/avatar/avatar";
+import { Badge } from "@/frontend/components/arc/badge/badge";
 import {
     Tabs,
     TabsList,
     TabsTrigger,
 } from "@/frontend/components/arc/tabs/tabs";
-import { Badge } from "@/frontend/components/ui/badge";
+import { SelectField } from "@/frontend/components/arc-fields";
+import {
+    Alert,
+    AlertContent,
+    AlertDescription,
+    AlertIcon,
+    AlertTitle,
+} from "@/frontend/components/motion/alert";
 import { Button } from "@/frontend/components/ui/button";
 import { Switch } from "@/frontend/components/ui/switch";
 
@@ -35,32 +43,51 @@ export function UsuariosView() {
     const miId = session.data?.user.id;
 
     const columns: Column<Usuario>[] = [
-        { key: "name", header: "Nombre", cell: (u) => u.name },
+        {
+            key: "name",
+            header: "Nombre",
+            cell: (u) => (
+                <span className="flex items-center gap-2 font-medium">
+                    <Avatar name={u.name} size="sm" />
+                    {u.name}
+                    <Badge
+                        size="sm"
+                        tone={u.rol === "administrador" ? "info" : "neutral"}
+                    >
+                        {u.rol === "administrador"
+                            ? "Administrador"
+                            : "Gerente"}
+                    </Badge>
+                </span>
+            ),
+        },
         { key: "email", header: "Correo", cell: (u) => u.email },
         {
             key: "rol",
             header: "Rol",
             cell: (u) => (
-                <NativeSelect
-                    aria-label={`Rol de ${u.name}`}
-                    className="w-40"
-                    value={u.rol}
-                    disabled={u.id === miId || actualizar.isPending}
-                    onChange={(e) =>
-                        actualizar.mutate(
-                            { id: u.id, rol: e.target.value as Usuario["rol"] },
-                            {
-                                onSuccess: () =>
-                                    toast.success(
-                                        "Rol actualizado correctamente.",
-                                    ),
-                            },
-                        )
-                    }
-                >
-                    <option value="administrador">Administrador</option>
-                    <option value="gerente">Gerente</option>
-                </NativeSelect>
+                <div className="w-44 [&_label]:sr-only">
+                    <SelectField
+                        label={`Rol de ${u.name}`}
+                        value={u.rol}
+                        disabled={u.id === miId || actualizar.isPending}
+                        options={[
+                            { value: "administrador", label: "Administrador" },
+                            { value: "gerente", label: "Gerente" },
+                        ]}
+                        onValueChange={(v) =>
+                            actualizar.mutate(
+                                { id: u.id, rol: v as Usuario["rol"] },
+                                {
+                                    onSuccess: () =>
+                                        toast.success(
+                                            "Rol actualizado correctamente.",
+                                        ),
+                                },
+                            )
+                        }
+                    />
+                </div>
             ),
         },
         {
@@ -74,7 +101,7 @@ export function UsuariosView() {
                         aria-label={`${u.activo ? "Desactivar" : "Activar"} a ${u.name}`}
                         onCheckedChange={() => setToggle(u)}
                     />
-                    <Badge variant={u.activo ? "secondary" : "outline"}>
+                    <Badge size="sm" tone={u.activo ? "success" : "neutral"}>
                         {u.activo ? "Activo" : "Inactivo"}
                     </Badge>
                 </div>
@@ -145,12 +172,21 @@ export function UsuariosView() {
                                 eliminar reportes.
                             </li>
                         </ul>
-                        <p className="mt-2 text-muted-foreground">
-                            No puede desactivar ni cambiar el rol de su propia
-                            cuenta, y siempre debe quedar al menos un
-                            administrador activo.
-                        </p>
                     </section>
+                    <Alert
+                        variant="warning"
+                        labels={{ dismiss: "Cerrar aviso" }}
+                    >
+                        <AlertIcon />
+                        <AlertContent>
+                            <AlertTitle>Restricciones de seguridad</AlertTitle>
+                            <AlertDescription>
+                                No puede desactivar ni cambiar el rol de su
+                                propia cuenta, y siempre debe quedar al menos un
+                                administrador activo.
+                            </AlertDescription>
+                        </AlertContent>
+                    </Alert>
                 </div>
             ) : (
                 <div

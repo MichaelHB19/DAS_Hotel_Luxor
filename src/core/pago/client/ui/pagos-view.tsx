@@ -1,6 +1,11 @@
 "use client";
 
-import { PencilIcon, PlusIcon, Trash2Icon } from "lucide-react";
+import {
+    MoreHorizontalIcon,
+    PencilIcon,
+    PlusIcon,
+    Trash2Icon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { usePagos } from "@/core/pago/client/hooks";
@@ -9,9 +14,15 @@ import { MODALIDADES } from "@/core/pago/domain/schemas";
 import type { Pago } from "@/core/pago/domain/types";
 import { ConfirmDialog } from "@/frontend/components/app/confirm-dialog";
 import { DataGrid } from "@/frontend/components/app/data-grid";
-import { NativeSelect } from "@/frontend/components/app/native-select";
 import { PageHeader } from "@/frontend/components/app/page-header";
 import { StatusBadge } from "@/frontend/components/app/status-badge";
+import { FechaField, SelectField } from "@/frontend/components/arc-fields";
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from "@/frontend/components/motion/dropdown-menu";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Dialog,
@@ -141,41 +152,43 @@ export function PagosView() {
                         onChange={(e) => setQ(e.target.value)}
                     />
                 </div>
-                <div className="flex w-44 flex-col gap-1.5">
-                    <Label htmlFor="pag-mod">Modalidad</Label>
-                    <NativeSelect
+                <div className="w-44">
+                    <SelectField
                         id="pag-mod"
+                        label="Modalidad"
                         value={modalidad}
-                        onChange={(e) => setModalidad(e.target.value)}
-                    >
-                        <option value="">Todas</option>
-                        {MODALIDADES.map((m) => (
-                            <option key={m} value={m}>
-                                {m === "EFECTIVO"
-                                    ? "Efectivo"
-                                    : "Transferencia"}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="pag-desde">Desde</Label>
-                    <Input
-                        id="pag-desde"
-                        type="date"
-                        value={desde}
-                        onChange={(e) => setDesde(e.target.value)}
+                        onValueChange={setModalidad}
+                        options={[
+                            { value: "", label: "Todas" },
+                            ...MODALIDADES.map((m) => ({
+                                value: m,
+                                label:
+                                    m === "EFECTIVO"
+                                        ? "Efectivo"
+                                        : "Transferencia",
+                            })),
+                        ]}
                     />
                 </div>
-                <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="pag-hasta">Hasta</Label>
-                    <Input
+                <div className="w-44">
+                    <FechaField
+                        id="pag-desde"
+                        label="Desde"
+                        value={desde}
+                        max={hasta || undefined}
+                        onValueChange={setDesde}
+                        showToday
+                    />
+                </div>
+                <div className="w-44">
+                    <FechaField
                         id="pag-hasta"
-                        type="date"
+                        label="Hasta"
                         value={hasta}
                         min={desde || undefined}
-                        onChange={(e) => setHasta(e.target.value)}
+                        onValueChange={setHasta}
                         aria-invalid={rangoInvalido}
+                        showToday
                     />
                 </div>
             </div>
@@ -241,27 +254,41 @@ export function PagosView() {
                         header: "Acciones",
                         className: "text-right",
                         cell: (p) => (
-                            <div className="flex justify-end gap-1">
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Editar pago de ${p.huespedNombre}`}
-                                    onClick={() =>
-                                        setAccion({ tipo: "editar", pago: p })
-                                    }
-                                >
-                                    <PencilIcon aria-hidden />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    aria-label={`Eliminar pago de ${p.huespedNombre}`}
-                                    onClick={() =>
-                                        setAccion({ tipo: "eliminar", pago: p })
-                                    }
-                                >
-                                    <Trash2Icon aria-hidden />
-                                </Button>
+                            <div className="flex justify-end">
+                                <DropdownMenu>
+                                    <DropdownMenuTrigger>
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            aria-label={`Acciones del pago de ${p.huespedNombre}`}
+                                        >
+                                            <MoreHorizontalIcon aria-hidden />
+                                        </Button>
+                                    </DropdownMenuTrigger>
+                                    <DropdownMenuContent align="end">
+                                        <DropdownMenuItem
+                                            onSelect={() =>
+                                                setAccion({
+                                                    tipo: "editar",
+                                                    pago: p,
+                                                })
+                                            }
+                                        >
+                                            <PencilIcon aria-hidden /> Editar
+                                        </DropdownMenuItem>
+                                        <DropdownMenuItem
+                                            tone="destructive"
+                                            onSelect={() =>
+                                                setAccion({
+                                                    tipo: "eliminar",
+                                                    pago: p,
+                                                })
+                                            }
+                                        >
+                                            <Trash2Icon aria-hidden /> Eliminar
+                                        </DropdownMenuItem>
+                                    </DropdownMenuContent>
+                                </DropdownMenu>
                             </div>
                         ),
                     },

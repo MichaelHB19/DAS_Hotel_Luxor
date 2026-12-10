@@ -10,8 +10,12 @@ import {
     updateHuespedSchema,
 } from "@/core/huesped/domain/schemas";
 import type { Huesped } from "@/core/huesped/domain/types";
-import { NativeSelect } from "@/frontend/components/app/native-select";
 import { humanize } from "@/frontend/components/app/status-badge";
+import {
+    FechaField,
+    formatFecha,
+    SelectField,
+} from "@/frontend/components/arc-fields";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Field,
@@ -143,14 +147,12 @@ export function HuespedForm({
             | "nacionalidad"
             | "telefono"
             | "correo"
-            | "procedencia"
-            | "fechaNacimiento",
+            | "procedencia",
         label: string,
         opts: {
             type?: string;
             required?: boolean;
             inputMode?: "numeric" | "email" | "text";
-            max?: string;
         } = {},
     ) => (
         <form.Field name={name}>
@@ -168,7 +170,6 @@ export function HuespedForm({
                             id={`hue-${name}`}
                             type={opts.type ?? "text"}
                             inputMode={opts.inputMode}
-                            max={opts.max}
                             value={field.state.value}
                             onBlur={field.handleBlur}
                             onChange={(e) => field.handleChange(e.target.value)}
@@ -198,27 +199,22 @@ export function HuespedForm({
                 <form.Field name="tipoDocumento">
                     {(field) => (
                         <Field>
-                            <FieldLabel htmlFor="hue-tipoDocumento">
-                                Tipo de documento *
-                            </FieldLabel>
-                            <NativeSelect
+                            <SelectField
                                 id="hue-tipoDocumento"
+                                label="Tipo de documento *"
                                 disabled={editing}
                                 value={field.state.value}
-                                onChange={(e) => {
+                                options={TIPOS_DOCUMENTO.map((t) => ({
+                                    value: t,
+                                    label: t === "DNI" ? "DNI" : humanize(t),
+                                }))}
+                                onValueChange={(v) => {
                                     setAviso(null);
                                     field.handleChange(
-                                        e.target
-                                            .value as HuespedFormValues["tipoDocumento"],
+                                        v as HuespedFormValues["tipoDocumento"],
                                     );
                                 }}
-                            >
-                                {TIPOS_DOCUMENTO.map((t) => (
-                                    <option key={t} value={t}>
-                                        {t === "DNI" ? "DNI" : humanize(t)}
-                                    </option>
-                                ))}
-                            </NativeSelect>
+                            />
                         </Field>
                     )}
                 </form.Field>
@@ -294,30 +290,55 @@ export function HuespedForm({
                 </form.Field>
                 {text("nombres", "Nombres", { required: true })}
                 {text("apellidos", "Apellidos", { required: true })}
-                {text("fechaNacimiento", "Fecha de nacimiento", {
-                    type: "date",
-                    max: new Date(Date.now() - 86_400_000)
-                        .toISOString()
-                        .slice(0, 10),
-                })}
+                <form.Field name="fechaNacimiento">
+                    {(field) => {
+                        const hasError =
+                            field.state.meta.isTouched &&
+                            field.state.meta.errors.length > 0;
+                        const ayer = new Date();
+                        ayer.setDate(ayer.getDate() - 1);
+                        return (
+                            <Field data-invalid={hasError}>
+                                <FechaField
+                                    id="hue-fechaNacimiento"
+                                    label="Fecha de nacimiento"
+                                    value={field.state.value}
+                                    max={formatFecha(ayer)}
+                                    onValueChange={(v) => {
+                                        field.handleChange(v);
+                                        field.handleBlur();
+                                    }}
+                                    aria-invalid={hasError}
+                                />
+                                {hasError && (
+                                    <FieldError
+                                        errors={errorsOf(
+                                            field.state.meta.errors,
+                                        )}
+                                    />
+                                )}
+                            </Field>
+                        );
+                    }}
+                </form.Field>
                 {text("nacionalidad", "Nacionalidad", { required: true })}
                 <form.Field name="sexo">
                     {(field) => (
                         <Field>
-                            <FieldLabel htmlFor="hue-sexo">Sexo *</FieldLabel>
-                            <NativeSelect
+                            <SelectField
                                 id="hue-sexo"
+                                label="Sexo *"
                                 value={field.state.value}
-                                onChange={(e) =>
+                                options={[
+                                    { value: "MASCULINO", label: "Masculino" },
+                                    { value: "FEMENINO", label: "Femenino" },
+                                ]}
+                                onValueChange={(v) =>
                                     field.handleChange(
-                                        e.target
-                                            .value as HuespedFormValues["sexo"],
+                                        v as HuespedFormValues["sexo"],
                                     )
                                 }
-                            >
-                                <option value="MASCULINO">Masculino</option>
-                                <option value="FEMENINO">Femenino</option>
-                            </NativeSelect>
+                            />
                         </Field>
                     )}
                 </form.Field>

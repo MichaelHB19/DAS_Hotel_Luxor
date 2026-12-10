@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/frontend/components/app/confirm-dialog";
 import { DataGrid } from "@/frontend/components/app/data-grid";
 import { PageHeader } from "@/frontend/components/app/page-header";
 import { StatusBadge } from "@/frontend/components/app/status-badge";
+import { Avatar } from "@/frontend/components/arc/avatar/avatar";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Dialog,
@@ -168,7 +169,11 @@ export function HuespedesView() {
                         key: "nom",
                         header: "Huésped",
                         cell: (h) => (
-                            <span className="font-medium">
+                            <span className="flex items-center gap-2 font-medium">
+                                <Avatar
+                                    name={`${h.nombres} ${h.apellidos}`}
+                                    size="sm"
+                                />
                                 {h.apellidos}, {h.nombres}
                             </span>
                         ),

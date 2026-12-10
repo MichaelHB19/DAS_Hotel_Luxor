@@ -1,7 +1,29 @@
 {
     "$schema": "https://biomejs.dev/schemas/2.5.8/schema.json",
     "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
-    "files": { "ignoreUnknown": true },
+    "files": {
+        "ignoreUnknown": true,
+        "includes": [
+            "**",
+            "!**/frontend/components/arc",
+            "!**/frontend/components/motion",
+            "!**/src/components",
+            "!**/frontend/components/watermelon",
+            "!**/frontend/components/ui/avatar.tsx",
+            "!**/frontend/components/ui/breadcrumb.tsx",
+            "!**/src/lib",
+            "!**/frontend/lib/audio-context.ts",
+            "!**/frontend/lib/ease.ts",
+            "!**/frontend/lib/hooks",
+            "!**/frontend/lib/i18n.tsx",
+            "!**/frontend/lib/layers.ts",
+            "!**/frontend/lib/merge-refs.ts",
+            "!**/frontend/lib/presence-gate.tsx",
+            "!**/frontend/lib/sound.tsx",
+            "!**/frontend/lib/sounds",
+            "!**/frontend/lib/touch.ts"
+        ]
+    },
     "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 4 },
     "css": { "parser": { "tailwindDirectives": true } },
     "linter": {
@@ -20,6 +42,19 @@
             "includes": [
                 "**/frontend/components/ui/**",
                 "**/frontend/components/arc/**",
+                "**/frontend/components/motion/**",
+                "**/src/components/**",
+                "**/src/lib/command-filter.ts",
+                "**/frontend/lib/audio-context.ts",
+                "**/frontend/lib/ease.ts",
+                "**/frontend/lib/hooks/**",
+                "**/frontend/lib/i18n.tsx",
+                "**/frontend/lib/layers.ts",
+                "**/frontend/lib/merge-refs.ts",
+                "**/frontend/lib/presence-gate.tsx",
+                "**/frontend/lib/sound.tsx",
+                "**/frontend/lib/sounds/**",
+                "**/frontend/lib/touch.ts",
                 "**/frontend/components/auth/**",
                 "**/frontend/components/data-table/**"
             ],

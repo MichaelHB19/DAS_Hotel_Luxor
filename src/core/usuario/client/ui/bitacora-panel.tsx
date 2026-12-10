@@ -5,6 +5,12 @@ import type { z } from "zod";
 import { useUsuarios } from "@/core/usuario/client/hooks";
 import type { bitacoraItemSchema } from "@/core/usuario/domain/schemas";
 import { type Column, DataGrid } from "@/frontend/components/app/data-grid";
+import {
+    Alert,
+    AlertContent,
+    AlertDescription,
+    AlertIcon,
+} from "@/frontend/components/motion/alert";
 import { Input } from "@/frontend/components/ui/input";
 import { Label } from "@/frontend/components/ui/label";
 
@@ -32,6 +38,15 @@ export function BitacoraPanel() {
 
     return (
         <div className="space-y-4">
+            <Alert variant="info" labels={{ dismiss: "Cerrar aviso" }}>
+                <AlertIcon />
+                <AlertContent>
+                    <AlertDescription>
+                        La bitácora es un registro de auditoría de solo lectura:
+                        los eventos no pueden editarse ni eliminarse.
+                    </AlertDescription>
+                </AlertContent>
+            </Alert>
             <form
                 className="max-w-sm space-y-1.5"
                 onSubmit={(e) => {

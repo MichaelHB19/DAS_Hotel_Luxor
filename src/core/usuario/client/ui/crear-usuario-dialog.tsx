@@ -4,7 +4,7 @@ import { toast } from "sonner";
 import type { z } from "zod";
 import { useUsuarios } from "@/core/usuario/client/hooks";
 import { createUsuarioSchema } from "@/core/usuario/domain/schemas";
-import { NativeSelect } from "@/frontend/components/app/native-select";
+import { SelectField } from "@/frontend/components/arc-fields";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Dialog,
@@ -162,21 +162,26 @@ export function CrearUsuarioDialog({
                         <form.Field name="rol">
                             {(field) => (
                                 <Field>
-                                    <FieldLabel htmlFor="u-rol">Rol</FieldLabel>
-                                    <NativeSelect
+                                    <SelectField
                                         id="u-rol"
+                                        label="Rol"
                                         value={field.state.value}
-                                        onChange={(e) =>
+                                        options={[
+                                            {
+                                                value: "administrador",
+                                                label: "Administrador",
+                                            },
+                                            {
+                                                value: "gerente",
+                                                label: "Gerente",
+                                            },
+                                        ]}
+                                        onValueChange={(v) =>
                                             field.handleChange(
-                                                e.target.value as Values["rol"],
+                                                v as Values["rol"],
                                             )
                                         }
-                                    >
-                                        <option value="administrador">
-                                            Administrador
-                                        </option>
-                                        <option value="gerente">Gerente</option>
-                                    </NativeSelect>
+                                    />
                                 </Field>
                             )}
                         </form.Field>

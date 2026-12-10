@@ -1,5 +1,6 @@
 "use client";
 
+import { FileBarChart, SearchX } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 import { todayISO } from "@/core/common/pagination";
@@ -10,18 +11,14 @@ import {
 } from "@/core/reporte/client/validation";
 import { ConfirmDialog } from "@/frontend/components/app/confirm-dialog";
 import { type Column, DataGrid } from "@/frontend/components/app/data-grid";
-import { NativeSelect } from "@/frontend/components/app/native-select";
 import { PageHeader } from "@/frontend/components/app/page-header";
 import { StatusBadge } from "@/frontend/components/app/status-badge";
+import { DatePicker } from "@/frontend/components/arc/date-picker/date-picker";
+import { EmptyState } from "@/frontend/components/arc/empty-state/empty-state";
+import { MetricCard } from "@/frontend/components/arc/metric-card/metric-card";
+import { Select } from "@/frontend/components/arc/select/select";
 import { Button } from "@/frontend/components/ui/button";
-import {
-    Card,
-    CardContent,
-    CardHeader,
-    CardTitle,
-} from "@/frontend/components/ui/card";
-import { Field, FieldError, FieldLabel } from "@/frontend/components/ui/field";
-import { Input } from "@/frontend/components/ui/input";
+import { Field, FieldError } from "@/frontend/components/ui/field";
 import { useAppForm } from "@/frontend/hooks/use-tanstack-form";
 import { formatMoney, formatShortDate } from "@/frontend/lib/format";
 
@@ -83,6 +80,19 @@ const columns: Column<Fila>[] = [
         cell: (r) => <StatusBadge value={r.estadoCuenta} />,
     },
 ];
+
+const TODAS = "TODAS";
+
+/** AAAA-MM-DD a Date en hora local (sin desfase de zona horaria). */
+const isoADate = (iso: string): Date | undefined => {
+    const [y, m, d] = iso.split("-").map(Number);
+    if (!y || !m || !d) return undefined;
+    return new Date(y, m - 1, d);
+};
+
+/** Date local a AAAA-MM-DD usando componentes locales. */
+const dateAIso = (d: Date) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
 const MODALIDAD_LABEL: Record<string, string> = {
     EFECTIVO: "Efectivo",
@@ -183,14 +193,15 @@ export function ReportesView() {
                         const invalid = !field.state.meta.isValid;
                         return (
                             <Field data-invalid={invalid}>
-                                <FieldLabel htmlFor="desde">Desde</FieldLabel>
-                                <Input
+                                <DatePicker
                                     id="desde"
-                                    type="date"
-                                    value={field.state.value}
+                                    label="Desde"
+                                    locale="es-PE"
+                                    placeholder="Seleccione fecha"
+                                    value={isoADate(field.state.value)}
                                     onBlur={field.handleBlur}
-                                    onChange={(e) =>
-                                        field.handleChange(e.target.value)
+                                    onChange={(d) =>
+                                        field.handleChange(d ? dateAIso(d) : "")
                                     }
                                     aria-invalid={invalid}
                                 />
@@ -208,14 +219,15 @@ export function ReportesView() {
                         const invalid = !field.state.meta.isValid;
                         return (
                             <Field data-invalid={invalid}>
-                                <FieldLabel htmlFor="hasta">Hasta</FieldLabel>
-                                <Input
+                                <DatePicker
                                     id="hasta"
-                                    type="date"
-                                    value={field.state.value}
+                                    label="Hasta"
+                                    locale="es-PE"
+                                    placeholder="Seleccione fecha"
+                                    value={isoADate(field.state.value)}
                                     onBlur={field.handleBlur}
-                                    onChange={(e) =>
-                                        field.handleChange(e.target.value)
+                                    onChange={(d) =>
+                                        field.handleChange(d ? dateAIso(d) : "")
                                     }
                                     aria-invalid={invalid}
                                 />
@@ -231,48 +243,47 @@ export function ReportesView() {
                 <form.Field name="estadoCuenta">
                     {(field) => (
                         <Field>
-                            <FieldLabel htmlFor="estadoCuenta">
-                                Estado de cuenta
-                            </FieldLabel>
-                            <NativeSelect
+                            <Select
                                 id="estadoCuenta"
+                                label="Estado de cuenta"
                                 value={field.state.value}
-                                onChange={(e) =>
+                                onValueChange={(v) =>
                                     field.handleChange(
-                                        e.target
-                                            .value as ReporteFiltros["estadoCuenta"],
+                                        v as ReporteFiltros["estadoCuenta"],
                                     )
                                 }
-                            >
-                                <option value="TODOS">Todos</option>
-                                <option value="PAGADO">Pagado</option>
-                                <option value="PENDIENTE">Pendiente</option>
-                            </NativeSelect>
+                                options={[
+                                    { value: "TODOS", label: "Todos" },
+                                    { value: "PAGADO", label: "Pagado" },
+                                    { value: "PENDIENTE", label: "Pendiente" },
+                                ]}
+                            />
                         </Field>
                     )}
                 </form.Field>
                 <form.Field name="modalidad">
                     {(field) => (
                         <Field>
-                            <FieldLabel htmlFor="modalidad">
-                                Modalidad de pago
-                            </FieldLabel>
-                            <NativeSelect
+                            <Select
                                 id="modalidad"
-                                value={field.state.value}
-                                onChange={(e) =>
+                                label="Modalidad de pago"
+                                value={field.state.value || TODAS}
+                                onValueChange={(v) =>
                                     field.handleChange(
-                                        e.target
-                                            .value as ReporteFiltros["modalidad"],
+                                        (v === TODAS
+                                            ? ""
+                                            : v) as ReporteFiltros["modalidad"],
                                     )
                                 }
-                            >
-                                <option value="">Todas</option>
-                                <option value="EFECTIVO">Efectivo</option>
-                                <option value="TRANSFERENCIA">
-                                    Transferencia
-                                </option>
-                            </NativeSelect>
+                                options={[
+                                    { value: TODAS, label: "Todas" },
+                                    { value: "EFECTIVO", label: "Efectivo" },
+                                    {
+                                        value: "TRANSFERENCIA",
+                                        label: "Transferencia",
+                                    },
+                                ]}
+                            />
                         </Field>
                     )}
                 </form.Field>
@@ -290,18 +301,19 @@ export function ReportesView() {
             </form>
 
             {!query && (
-                <p className="text-muted-foreground text-sm">
-                    Elija los filtros y pulse Generar para ver el reporte.
-                </p>
+                <EmptyState
+                    title="Aún no hay reporte"
+                    description="Elija los filtros y pulse Generar para ver el reporte."
+                    icon={<FileBarChart size={24} strokeWidth={1.5} />}
+                />
             )}
 
             {data?.sinResultados && (
-                <p
-                    role="status"
-                    className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900 text-sm dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                >
-                    No hay movimientos para los filtros seleccionados.
-                </p>
+                <EmptyState
+                    title="Sin resultados"
+                    description="No hay movimientos para los filtros seleccionados."
+                    icon={<SearchX size={24} strokeWidth={1.5} />}
+                />
             )}
 
             {hayDatos && data && (
@@ -310,36 +322,28 @@ export function ReportesView() {
                         aria-label="Totales"
                         className="mb-4 grid gap-4 sm:grid-cols-3"
                     >
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="font-medium text-muted-foreground text-sm">
-                                    Total de ingresos
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="font-semibold text-2xl">
-                                {formatMoney(data.totalIngresos)}
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="font-medium text-muted-foreground text-sm">
-                                    Total de pendientes
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="font-semibold text-2xl">
-                                {formatMoney(data.totalPendientes)}
-                            </CardContent>
-                        </Card>
-                        <Card>
-                            <CardHeader>
-                                <CardTitle className="font-medium text-muted-foreground text-sm">
-                                    Total de transacciones
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="font-semibold text-2xl">
-                                {data.totalTransacciones}
-                            </CardContent>
-                        </Card>
+                        <MetricCard
+                            label="Total de ingresos"
+                            value={data.totalIngresos}
+                            prefix="S/ "
+                            decimals={2}
+                            locale="es-PE"
+                            context="Pagos recibidos en el rango"
+                        />
+                        <MetricCard
+                            label="Total de pendientes"
+                            value={data.totalPendientes}
+                            prefix="S/ "
+                            decimals={2}
+                            locale="es-PE"
+                            context="Saldo por cobrar en el rango"
+                        />
+                        <MetricCard
+                            label="Total de transacciones"
+                            value={data.totalTransacciones}
+                            locale="es-PE"
+                            context="Operaciones registradas"
+                        />
                     </section>
                     {data.porModalidad.length > 0 && (
                         <ul

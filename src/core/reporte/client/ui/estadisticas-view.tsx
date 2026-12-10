@@ -7,6 +7,16 @@ import { periodoSchema } from "@/core/reporte/domain/schemas";
 import { ConfirmDialog } from "@/frontend/components/app/confirm-dialog";
 import { type Column, DataGrid } from "@/frontend/components/app/data-grid";
 import { PageHeader } from "@/frontend/components/app/page-header";
+import { BarChart } from "@/frontend/components/arc/bar-chart/bar-chart";
+import { LineChart } from "@/frontend/components/arc/line-chart/line-chart";
+import { MetricCard } from "@/frontend/components/arc/metric-card/metric-card";
+import { PeriodoField } from "@/frontend/components/arc-fields";
+import {
+    Alert,
+    AlertContent,
+    AlertDescription,
+    AlertIcon,
+} from "@/frontend/components/motion/alert";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Card,
@@ -19,78 +29,120 @@ import { Label } from "@/frontend/components/ui/label";
 import { Skeleton } from "@/frontend/components/ui/skeleton";
 import { formatMoney } from "@/frontend/lib/format";
 
-const mesActual = () => new Date().toISOString().slice(0, 7);
-
-function Variacion({ value }: { value: number | null | undefined }) {
-    if (value === null || value === undefined)
-        return (
-            <span className="text-muted-foreground text-xs">
-                Sin periodo anterior
-            </span>
-        );
-    const up = value >= 0;
-    return (
-        <span
-            className={
-                up
-                    ? "text-emerald-700 text-xs dark:text-emerald-400"
-                    : "text-rose-700 text-xs dark:text-rose-400"
-            }
-        >
-            {up ? "▲" : "▼"} {Math.abs(value).toFixed(1)} % vs periodo anterior
-        </span>
-    );
-}
+const mesActual = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+};
 
 function Kpi({
-    title,
+    label,
     value,
     variacion,
+    suffix,
+    money = false,
+    contexto,
 }: {
-    title: string;
-    value?: string;
+    label: string;
+    value?: number;
     variacion?: number | null;
+    suffix?: string;
+    money?: boolean;
+    contexto?: string;
 }) {
+    if (value === undefined) {
+        return <Skeleton className="h-36 w-full rounded-2xl" />;
+    }
+    const tieneVariacion = variacion !== null && variacion !== undefined;
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="font-medium text-muted-foreground text-sm">
-                    {title}
-                </CardTitle>
-            </CardHeader>
-            <CardContent className="flex flex-col gap-1">
-                {value === undefined ? (
-                    <Skeleton className="h-8 w-24" />
-                ) : (
-                    <span className="font-semibold text-2xl">{value}</span>
-                )}
-                {value !== undefined && variacion !== undefined && (
-                    <Variacion value={variacion} />
-                )}
-            </CardContent>
-        </Card>
+        <MetricCard
+            label={label}
+            value={value}
+            locale="es-PE"
+            prefix={money ? "S/ " : undefined}
+            suffix={suffix}
+            decimals={money ? 2 : suffix ? 1 : 0}
+            change={
+                tieneVariacion
+                    ? `${variacion >= 0 ? "+" : "−"}${Math.abs(variacion).toFixed(1)} %`
+                    : undefined
+            }
+            context={
+                contexto ??
+                (tieneVariacion
+                    ? "Variación respecto al periodo anterior"
+                    : "Sin periodo anterior")
+            }
+        />
     );
 }
 
-/** Gráfico de barras en SVG con tabla alternativa accesible. */
-function BarChart({
+type Punto = { label: string; value: number };
+
+/** Tabla alternativa accesible con los mismos datos del gráfico. */
+function TablaDatos({
     title,
+    unit,
     data,
     format,
-    unit,
 }: {
     title: string;
-    data: { label: string; value: number }[];
-    format: (n: number) => string;
     unit: string;
+    data: Punto[];
+    format: (n: number) => string;
 }) {
-    const max = Math.max(1, ...data.map((d) => d.value));
-    const W = 480;
-    const H = 180;
-    const pad = 24;
-    const slot = data.length ? (W - pad * 2) / data.length : 0;
-    const barW = Math.min(40, slot * 0.6);
     const [verTabla, setVerTabla] = useState(false);
+    return (
+        <>
+            <Button
+                variant="link"
+                size="sm"
+                className="px-0"
+                aria-expanded={verTabla}
+                onClick={() => setVerTabla((v) => !v)}
+            >
+                {verTabla ? "Ocultar tabla de datos" : "Ver tabla de datos"}
+            </Button>
+            {verTabla && (
+                <table className="w-full text-sm">
+                    <caption className="sr-only">{title}</caption>
+                    <thead>
+                        <tr className="text-left text-muted-foreground">
+                            <th scope="col">Periodo</th>
+                            <th scope="col" className="text-right">
+                                {unit}
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {data.map((d) => (
+                            <tr key={d.label}>
+                                <th
+                                    scope="row"
+                                    className="text-left font-normal"
+                                >
+                                    {d.label}
+                                </th>
+                                <td className="text-right">
+                                    {format(d.value)}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            )}
+        </>
+    );
+}
+
+function OcupacionSemanal({
+    periodo,
+    data,
+}: {
+    periodo: string;
+    data: Punto[];
+}) {
+    const format = (n: number) => `${n.toFixed(0)} %`;
+    const title = "Ocupación por semana";
     return (
         <Card>
             <CardHeader>
@@ -101,92 +153,71 @@ function BarChart({
                     <p className="text-muted-foreground text-sm">Sin datos.</p>
                 ) : (
                     <>
-                        <svg
-                            viewBox={`0 0 ${W} ${H + 24}`}
-                            role="img"
-                            aria-label={`${title}. ${data.map((d) => `${d.label}: ${format(d.value)}`).join(", ")}`}
-                            className="w-full"
-                        >
-                            <line
-                                x1={pad}
-                                y1={H}
-                                x2={W - pad}
-                                y2={H}
-                                className="stroke-border"
-                            />
-                            {data.map((d, i) => {
-                                const h = (d.value / max) * (H - 24);
-                                const x = pad + slot * i + (slot - barW) / 2;
-                                return (
-                                    <g key={d.label}>
-                                        <title>{`${d.label}: ${format(d.value)}`}</title>
-                                        <rect
-                                            x={x}
-                                            y={H - h}
-                                            width={barW}
-                                            height={h}
-                                            rx={3}
-                                            className="fill-primary"
-                                        />
-                                        <text
-                                            x={x + barW / 2}
-                                            y={H - h - 4}
-                                            textAnchor="middle"
-                                            className="fill-foreground text-[10px]"
-                                        >
-                                            {format(d.value)}
-                                        </text>
-                                        <text
-                                            x={x + barW / 2}
-                                            y={H + 14}
-                                            textAnchor="middle"
-                                            className="fill-muted-foreground text-[10px]"
-                                        >
-                                            {d.label}
-                                        </text>
-                                    </g>
-                                );
-                            })}
-                        </svg>
-                        <Button
-                            variant="link"
-                            size="sm"
-                            className="px-0"
-                            aria-expanded={verTabla}
-                            onClick={() => setVerTabla((v) => !v)}
-                        >
-                            {verTabla
-                                ? "Ocultar tabla de datos"
-                                : "Ver tabla de datos"}
-                        </Button>
-                        {verTabla && (
-                            <table className="w-full text-sm">
-                                <caption className="sr-only">{title}</caption>
-                                <thead>
-                                    <tr className="text-left text-muted-foreground">
-                                        <th scope="col">Periodo</th>
-                                        <th scope="col" className="text-right">
-                                            {unit}
-                                        </th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data.map((d) => (
-                                        <tr key={d.label}>
-                                            <th
-                                                scope="row"
-                                                className="text-left font-normal"
-                                            >
-                                                {d.label}
-                                            </th>
-                                            <td className="text-right">
-                                                {format(d.value)}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        )}
+                        <BarChart
+                            label="Ocupación"
+                            period={periodo}
+                            averageLabel="Promedio semanal"
+                            valueLabel="Ocupación"
+                            categoryLabel="Semana"
+                            formatValue={format}
+                            data={data.map((d, i) => ({
+                                key: `${i}-${d.label}`,
+                                label: d.label,
+                                axisLabel: d.label,
+                                value: d.value,
+                            }))}
+                        />
+                        <TablaDatos
+                            title={title}
+                            unit="Ocupación"
+                            data={data}
+                            format={format}
+                        />
+                    </>
+                )}
+            </CardContent>
+        </Card>
+    );
+}
+
+function IngresosMensuales({ data }: { data: Punto[] }) {
+    const title = "Ingresos por mes";
+    return (
+        <Card>
+            <CardHeader>
+                <CardTitle>{title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+                {data.length === 0 ? (
+                    <p className="text-muted-foreground text-sm">Sin datos.</p>
+                ) : (
+                    <>
+                        <LineChart
+                            label="Ingresos por mes"
+                            categoryLabel="Mes"
+                            emptyLabel="Sin datos."
+                            legend={false}
+                            series={[
+                                {
+                                    key: "ingresos",
+                                    label: "Ingresos",
+                                    area: true,
+                                },
+                            ]}
+                            formatValue={(n) => formatMoney(n)}
+                            data={data.map((d, i) => ({
+                                key: `${i}-${d.label}`,
+                                label: d.label,
+                                axisLabel: d.label,
+                                values: { ingresos: d.value },
+                            }))}
+                        />
+                        <TablaDatos
+                            title={title}
+                            unit="Ingresos"
+                            data={data}
+                            format={formatMoney}
+                        />
                     </>
                 )}
             </CardContent>
@@ -283,14 +314,8 @@ export function EstadisticasView() {
             />
 
             <div className="mb-6 max-w-xs space-y-1.5">
-                <Label htmlFor="periodo">Periodo (AAAA-MM)</Label>
-                <Input
-                    id="periodo"
-                    type="month"
-                    value={periodo}
-                    onChange={(ev) => setPeriodo(ev.target.value)}
-                    aria-invalid={!valido}
-                />
+                <Label>Periodo</Label>
+                <PeriodoField value={periodo} onValueChange={setPeriodo} />
                 {!valido && (
                     <p role="alert" className="text-destructive text-sm">
                         Seleccione un periodo válido para generar las
@@ -300,12 +325,14 @@ export function EstadisticasView() {
             </div>
 
             {e?.sinDatos && (
-                <p
-                    role="status"
-                    className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-900 text-sm dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200"
-                >
-                    No hay datos para el periodo seleccionado.
-                </p>
+                <Alert variant="warning" className="mb-4">
+                    <AlertIcon />
+                    <AlertContent>
+                        <AlertDescription>
+                            No hay datos para el periodo seleccionado.
+                        </AlertDescription>
+                    </AlertContent>
+                </Alert>
             )}
 
             <section
@@ -313,23 +340,26 @@ export function EstadisticasView() {
                 className="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
             >
                 <Kpi
-                    title="Ocupación"
-                    value={e ? `${e.actual.ocupacion.toFixed(1)} %` : undefined}
+                    label="Ocupación"
+                    value={e?.actual.ocupacion}
+                    suffix=" %"
                     variacion={e?.variacion.ocupacion}
                 />
                 <Kpi
-                    title="Ingresos"
-                    value={e ? formatMoney(e.actual.ingresos) : undefined}
+                    label="Ingresos"
+                    value={e?.actual.ingresos}
+                    money
                     variacion={e?.variacion.ingresos}
                 />
                 <Kpi
-                    title="Huéspedes"
-                    value={e?.actual.huespedes.toString()}
+                    label="Huéspedes"
+                    value={e?.actual.huespedes}
                     variacion={e?.variacion.huespedes}
                 />
                 <Kpi
-                    title="Noches ocupadas"
-                    value={e?.actual.nochesOcupadas.toString()}
+                    label="Noches ocupadas"
+                    value={e?.actual.nochesOcupadas}
+                    contexto="Noches-habitación del periodo"
                 />
             </section>
 
@@ -338,19 +368,14 @@ export function EstadisticasView() {
                     aria-label="Gráficos"
                     className="mb-8 grid gap-4 lg:grid-cols-2"
                 >
-                    <BarChart
-                        title="Ocupación por semana"
-                        unit="Ocupación"
-                        format={(n) => `${n.toFixed(0)} %`}
+                    <OcupacionSemanal
+                        periodo={periodo}
                         data={e.ocupacionSemanal.map((s) => ({
                             label: s.semana,
                             value: s.ocupacion,
                         }))}
                     />
-                    <BarChart
-                        title="Ingresos por mes"
-                        unit="Ingresos"
-                        format={(n) => formatMoney(n)}
+                    <IngresosMensuales
                         data={e.ingresosMensuales.map((s) => ({
                             label: s.mes,
                             value: s.ingresos,

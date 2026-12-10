@@ -14,14 +14,12 @@ export const usePagos = () => {
     };
 
     const useList = (query: PagoSearch) =>
-        useQuery(client.get.queryOptions({ query }));
+        useQuery(client.get.queryOptions(query));
 
     /** Autocompletado de reservas (el filtrado por saldo/estado se hace en el consumidor). */
     const useReservas = (q: string) =>
         useQuery({
-            ...reservas.get.queryOptions({
-                query: { q, page: 1, perPage: 20 },
-            }),
+            ...reservas.get.queryOptions({ q, page: 1, perPage: 20 }),
             enabled: q.trim().length >= 2,
         });
 

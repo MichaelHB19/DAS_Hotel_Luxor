@@ -18,21 +18,22 @@ import { ESTADOS_RESERVA } from "@/core/reserva/domain/schemas";
 import type { Reserva } from "@/core/reserva/domain/types";
 import { ConfirmDialog } from "@/frontend/components/app/confirm-dialog";
 import { type Column, DataGrid } from "@/frontend/components/app/data-grid";
-import { NativeSelect } from "@/frontend/components/app/native-select";
+import { AppSelect } from "@/frontend/components/app/native-select";
 import { PageHeader } from "@/frontend/components/app/page-header";
 import { humanize, StatusBadge } from "@/frontend/components/app/status-badge";
-import { Button } from "@/frontend/components/ui/button";
 import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
-} from "@/frontend/components/ui/dropdown-menu";
+} from "@/frontend/components/motion/dropdown-menu";
+import { Button } from "@/frontend/components/ui/button";
 import { Input } from "@/frontend/components/ui/input";
 import { Label } from "@/frontend/components/ui/label";
 import { formatMoney, formatShortDate } from "@/frontend/lib/format";
 import { CheckOutDialog } from "./checkout-dialog";
+import { FechaPicker } from "./fecha-picker";
 import { PagoDialog } from "./pago-dialog";
 import { ReservaDetalleDialog } from "./reserva-detalle-dialog";
 import { ReservaFormDialog } from "./reserva-form-dialog";
@@ -170,8 +171,8 @@ export function ReservasScreen() {
                 >
                     <Eye />
                 </Button>
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
+                <DropdownMenu sound={false}>
+                    <DropdownMenuTrigger>
                         <Button
                             variant="ghost"
                             size="icon-sm"
@@ -235,7 +236,7 @@ export function ReservasScreen() {
                             <>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuItem
-                                    variant="destructive"
+                                    tone="destructive"
                                     onSelect={() =>
                                         setAccion({
                                             tipo: "cancelar",
@@ -285,39 +286,35 @@ export function ReservasScreen() {
                         onChange={(e) => filtro(setQ)(e.target.value)}
                     />
                 </div>
-                <div className="grid w-40 gap-1.5">
-                    <Label htmlFor="res-f-estado">Estado</Label>
-                    <NativeSelect
+                <div className="w-44">
+                    <AppSelect
                         id="res-f-estado"
+                        label="Estado"
                         value={estado}
-                        onChange={(e) => filtro(setEstado)(e.target.value)}
-                    >
-                        <option value="">Todas</option>
-                        {ESTADOS_RESERVA.map((s) => (
-                            <option key={s} value={s}>
-                                {humanize(s)}
-                            </option>
-                        ))}
-                    </NativeSelect>
-                </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="res-f-desde">Desde</Label>
-                    <Input
-                        id="res-f-desde"
-                        type="date"
-                        value={desde}
-                        onChange={(e) => filtro(setDesde)(e.target.value)}
+                        onValueChange={filtro(setEstado)}
+                        emptyLabel="Todas"
+                        options={ESTADOS_RESERVA.map((s) => ({
+                            value: s,
+                            label: humanize(s),
+                        }))}
                     />
                 </div>
-                <div className="grid gap-1.5">
-                    <Label htmlFor="res-f-hasta">Hasta</Label>
-                    <Input
+                <div className="w-48">
+                    <FechaPicker
+                        id="res-f-desde"
+                        label="Desde"
+                        value={desde}
+                        onChange={filtro(setDesde)}
+                    />
+                </div>
+                <div className="w-48">
+                    <FechaPicker
                         id="res-f-hasta"
-                        type="date"
+                        label="Hasta"
                         min={desde || undefined}
+                        invalid={rangoInvalido}
                         value={hasta}
-                        aria-invalid={rangoInvalido}
-                        onChange={(e) => filtro(setHasta)(e.target.value)}
+                        onChange={filtro(setHasta)}
                     />
                 </div>
                 {(q || estado || desde || hasta) && (

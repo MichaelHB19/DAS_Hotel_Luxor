@@ -105,3 +105,18 @@ La integración cubre el flujo completo (confirmar → pagar → check-in → ch
 - **Pendiente según las entrevistas de audio** (no están en la línea base aprobada): estado de limpieza visible para
   recepción (housekeeping), cargos del restaurante a la habitación, inventario de cocina. Ver `docs/TRAZABILIDAD.md`.
 - Tema **siempre claro** (sin modo oscuro).
+
+## Interfaz y componentes
+
+Solo componentes **gratuitos y compatibles con shadcn**, instalados con su CLI y vendorizados (editables):
+
+| Librería | Componentes usados |
+|---|---|
+| [uiarc](https://uiarc.dev) | selector de fecha y calendario, select, combobox, pestañas, badge, avatar, paginación, estado vacío, tarjetas de métricas con contador, gráficos (barras, línea, dona), línea de tiempo, paleta de comandos, kbd |
+| [beUI](https://beui.dev) | menú desplegable, alertas, línea de tiempo |
+| [affectUI](https://affectui.com) | migas de pan, avatar |
+| [kobra](https://kobra.systems) | command menu (solo lo gratuito) |
+| [watermelon](https://ui.watermelon.sh) | paginación, selector de estado, gráficos base |
+
+No se usó nada de pago (beUI Pro, affectUI Pro, Kobra Pro). `⌘K` / `Ctrl+K` abre la paleta de comandos.
+Los tokens de uiarc están alineados con la paleta clara del hotel en `src/app/arc-tokens.css`.

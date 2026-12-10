@@ -1,0 +1,179 @@
+/*
+ * Tokens de uiarc (componentes en src/frontend/components/arc) alineados con la paleta clara del
+ * hotel. Solo tema claro: no hay variantes oscuras. `--accent` de uiarc es el color fuerte; el
+ * `accent` de shadcn (fondo suave de hover) pasa a `--accent-soft` en globals.css.
+ */
+:root {
+    --border-subtle: oklch(96.5% 0 0);
+    --border-strong: oklch(82% 0 0);
+    /* Selection controls (switch, checkbox, radio, slider). --control-on fills a chosen control; --control-glyph is the check or dot drawn on it;
+     thumbs stay white in both states so they always read against the track. Tuned per accent below so white thumbs hold on every hue. */
+    --control-thumb: oklch(100% 0 0);
+    --control-thumb-on: oklch(100% 0 0);
+    --control-thumb-shadow:
+        0 0 0 0.5px oklch(0% 0 0 / 0.07), 0 1px 2px oklch(0% 0 0 / 0.14),
+        0 2px 6px oklch(0% 0 0 / 0.06);
+    --control-on-subtle: color-mix(
+        in oklab,
+        var(--control-on) 10%,
+        transparent
+    );
+    /* Slider fills. Same as --control-on except neutral dark, where a mid grey keeps the white thumb distinct. */
+    /* Pointer focus draws no ring (product decision). --focus-ring is the halo a few fields drew for any input method, so it stays transparent.
+     Keyboard focus uses the outline at the end of this file; tune it with --focus-outline, --focus-outline-width and --focus-outline-offset. */
+    --focus-ring: transparent;
+    /* Categorical palette: one cool pastel family for tags, method labels, chart series and status. Light values are deepened so text
+     reads at AA on a soft tint of itself; dark values are the bright pastels. Tint them with color-mix(in oklab, …), never oklch. */
+    --tone-teal: oklch(50% 0.095 182);
+    --tone-sky: oklch(51% 0.11 240);
+    --tone-orchid: oklch(52% 0.17 322);
+    --tone-violet: oklch(51% 0.16 290);
+    --tone-rose: oklch(53% 0.18 10);
+    --tone-amber: oklch(55% 0.12 68);
+    --tone-green: oklch(50% 0.12 162);
+    /* Status roles sit in the same family: success leans teal green, danger rose, warning a soft amber, info sky. */
+    --success: var(--tone-green);
+    --warning: var(--tone-amber);
+    --danger: var(--tone-rose);
+    --info: var(--tone-sky);
+    /* Brand gradient: soft lavender to warm peach. Light enough for dark text (--arc-gradient-foreground, >12:1). */
+    /* Faint wash for backgrounds and tinted panels. */
+    /* Hairline borders and rules. */
+    /* Text-safe stops for gradient text and small marks (>4.5:1 on the surface). */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-5: 1.125rem;
+    --space-6: 1.25rem;
+    --space-8: 1.5rem;
+    --space-10: 2rem;
+    --space-12: 2.5rem;
+    --space-16: 3rem;
+    --space-20: 3.5rem;
+    --space-24: 4rem;
+    --radius-control: 0.875rem;
+    --radius-panel: 1.25rem;
+    --radius-surface: 1.5rem;
+    --radius-pill: 9999px;
+    --control-height-sm: 2rem;
+    --control-height-md: 2.5rem;
+    --control-height-lg: 2.75rem;
+    --text-xs: 0.75rem;
+    --text-sm: 0.8125rem;
+    --text-base: 0.9375rem;
+    --text-lg: 1.0625rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.375rem;
+    --text-3xl: 1.75rem;
+    --text-4xl: 2.125rem;
+    --text-5xl: 2.5rem;
+    /* Text you type into (inputs, textareas, composers): 14px, and 16px on phones so iOS Safari never zooms the page on focus. */
+    --text-field: 0.875rem;
+    /* The smallest a field may be: nothing on desktop, 16px on phones. A field with its own size keeps it on desktop: font-size: max(var(--text-sm), var(--text-field-floor, 0px)). */
+    --text-field-floor: 0px;
+    --tracking-display: -0.03em;
+    --tracking-body: -0.01em;
+    --leading-display: 1.1;
+    --leading-body: 1.4;
+    --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+    --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
+    --ease-exit: cubic-bezier(0.7, 0, 0.84, 0);
+    --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    /* Critically damped spring: fast start, smooth settle, never overshoots (no jitter). Pair with --duration-spring for transform transitions. */
+    --ease-spring: linear(
+        0,
+        0.0213,
+        0.0739,
+        0.1443,
+        0.2235,
+        0.305,
+        0.3849,
+        0.4606,
+        0.5305,
+        0.594,
+        0.6508,
+        0.7011,
+        0.7452,
+        0.7836,
+        0.8168,
+        0.8454,
+        0.8699,
+        0.8907,
+        0.9084,
+        0.9234,
+        0.9361,
+        0.9467,
+        0.9557,
+        0.9632,
+        0.9694,
+        0.9747,
+        0.979,
+        0.9826,
+        0.9857,
+        0.9882,
+        0.9902,
+        0.992,
+        0.9934,
+        0.9946,
+        0.9955,
+        0.9963,
+        1
+    );
+    --duration-instant: 100ms;
+    --duration-fast: 150ms;
+    --duration-standard: 200ms;
+    --duration-considered: 360ms;
+    --duration-spring: 440ms;
+    --surface: oklch(1 0 0);
+    --surface-raised: oklch(1 0 0);
+    --surface-muted: oklch(0.972 0.008 85);
+    --text-secondary: oklch(0.42 0.025 255);
+    --text-muted: oklch(0.54 0.02 255);
+    --border-subtle: oklch(0.945 0.008 85);
+    --border-strong: oklch(0.84 0.012 85);
+    --accent: oklch(0.31 0.065 255);
+    --accent-strong: oklch(0.24 0.06 255);
+    --accent-subtle: oklch(0.31 0.065 255 / 0.1);
+    --accent-foreground: oklch(0.985 0.005 85);
+    --control-on: oklch(0.31 0.065 255);
+    --control-glyph: oklch(1 0 0);
+    --control-track: oklch(0.9 0.012 85);
+    --control-track-hover: oklch(0.86 0.014 85);
+    --control-fill: var(--control-on);
+    --shadow-resting: 0 1px 2px oklch(0.25 0.03 255 / 0.05);
+    --shadow-raised:
+        0 6px 18px oklch(0.25 0.03 255 / 0.08),
+        0 1px 3px oklch(0.25 0.03 255 / 0.04);
+    --shadow-floating:
+        0 20px 48px oklch(0.25 0.03 255 / 0.13),
+        0 3px 10px oklch(0.25 0.03 255 / 0.05);
+    --font-body: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+    --arc-gradient-from: oklch(0.93 0.04 85);
+    --arc-gradient-to: oklch(0.95 0.03 255);
+    --arc-gradient: linear-gradient(
+        100deg,
+        var(--arc-gradient-from),
+        var(--arc-gradient-to)
+    );
+    --arc-gradient-foreground: oklch(0.25 0.04 255);
+    --arc-gradient-soft: linear-gradient(
+        135deg,
+        oklch(0.985 0.01 85),
+        oklch(0.98 0.01 255)
+    );
+    --arc-gradient-line: linear-gradient(
+        100deg,
+        oklch(0.85 0.06 85),
+        oklch(0.86 0.04 255)
+    );
+    --arc-gradient-ink: linear-gradient(
+        100deg,
+        oklch(0.4 0.08 255),
+        oklch(0.5 0.09 70)
+    );
+    --series-1: oklch(0.38 0.09 255);
+    --series-2: oklch(0.74 0.12 82);
+    --series-3: oklch(0.6 0.1 190);
+    --series-4: oklch(0.62 0.17 15);
+}

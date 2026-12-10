@@ -16,7 +16,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/frontend/lib/utils";
 
-const GRUPOS = [
+export const GRUPOS = [
     {
         titulo: "Operación",
         items: [
@@ -54,10 +54,10 @@ const GRUPOS = [
 export function AppNav() {
     const pathname = usePathname();
     return (
-        <nav className="flex flex-col gap-5 p-4" aria-label="Menú principal">
+        <nav className="flex flex-col gap-6 p-4" aria-label="Menú principal">
             {GRUPOS.map((g) => (
                 <div key={g.titulo} className="flex flex-col gap-1">
-                    <span className="px-3 pb-1 font-semibold text-[11px] text-muted-foreground uppercase tracking-[0.14em]">
+                    <span className="px-3 pb-1 font-semibold text-[10px] text-muted-foreground uppercase tracking-[0.14em]">
                         {g.titulo}
                     </span>
                     {g.items.map(({ href, label, icon: Icon }) => {
@@ -88,7 +88,9 @@ export function AppNav() {
                                     />
                                 )}
                                 <Icon className="relative size-4" />
-                                <span className="relative">{label}</span>
+                                <span className="relative truncate">
+                                    {label}
+                                </span>
                             </Link>
                         );
                     })}

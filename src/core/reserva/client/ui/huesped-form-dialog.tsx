@@ -7,7 +7,7 @@ import {
 } from "@/core/huesped/domain/schemas";
 import type { CreateHuesped, Huesped } from "@/core/huesped/domain/types";
 import { useReservas } from "@/core/reserva/client/hooks";
-import { NativeSelect } from "@/frontend/components/app/native-select";
+import { AppSelect } from "@/frontend/components/app/native-select";
 import { humanize } from "@/frontend/components/app/status-badge";
 import { Button } from "@/frontend/components/ui/button";
 import {
@@ -107,25 +107,22 @@ export function HuespedFormDialog({
                             <form.Field name="tipoDocumento">
                                 {(field) => (
                                     <Field>
-                                        <FieldLabel htmlFor="hue-tipodoc">
-                                            Tipo de documento *
-                                        </FieldLabel>
-                                        <NativeSelect
+                                        <AppSelect
                                             id="hue-tipodoc"
+                                            label="Tipo de documento *"
                                             value={field.state.value}
-                                            onChange={(e) =>
+                                            onValueChange={(v) =>
                                                 field.handleChange(
-                                                    e.target
-                                                        .value as (typeof TIPOS_DOCUMENTO)[number],
+                                                    v as (typeof TIPOS_DOCUMENTO)[number],
                                                 )
                                             }
-                                        >
-                                            {TIPOS_DOCUMENTO.map((t) => (
-                                                <option key={t} value={t}>
-                                                    {humanize(t)}
-                                                </option>
-                                            ))}
-                                        </NativeSelect>
+                                            options={TIPOS_DOCUMENTO.map(
+                                                (t) => ({
+                                                    value: t,
+                                                    label: humanize(t),
+                                                }),
+                                            )}
+                                        />
                                     </Field>
                                 )}
                             </form.Field>
@@ -144,27 +141,28 @@ export function HuespedFormDialog({
                             <form.Field name="sexo">
                                 {(field) => (
                                     <Field>
-                                        <FieldLabel htmlFor="hue-sexo">
-                                            Sexo *
-                                        </FieldLabel>
-                                        <NativeSelect
+                                        <AppSelect
                                             id="hue-sexo"
+                                            label="Sexo *"
                                             value={field.state.value}
-                                            onChange={(e) =>
+                                            onValueChange={(v) =>
                                                 field.handleChange(
-                                                    e.target.value as
+                                                    v as
                                                         | "MASCULINO"
                                                         | "FEMENINO",
                                                 )
                                             }
-                                        >
-                                            <option value="MASCULINO">
-                                                Masculino
-                                            </option>
-                                            <option value="FEMENINO">
-                                                Femenino
-                                            </option>
-                                        </NativeSelect>
+                                            options={[
+                                                {
+                                                    value: "MASCULINO",
+                                                    label: "Masculino",
+                                                },
+                                                {
+                                                    value: "FEMENINO",
+                                                    label: "Femenino",
+                                                },
+                                            ]}
+                                        />
                                     </Field>
                                 )}
                             </form.Field>

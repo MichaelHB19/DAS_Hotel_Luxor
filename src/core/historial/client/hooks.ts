@@ -9,7 +9,7 @@ export const useHistorial = () => {
     const LIST_KEY = client.get.queryKey();
 
     const useList = (query: z.infer<typeof historialSearchSchema>) =>
-        useQuery(client.get.queryOptions({ query }));
+        useQuery(client.get.queryOptions(query));
 
     const useDelete = () =>
         useMutation({

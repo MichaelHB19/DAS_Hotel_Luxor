@@ -1,11 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
-import type { Pago } from "@/core/pago/domain/types";
+import { type ReactNode, useState } from "react";
 import { useReservas } from "@/core/reserva/client/hooks";
 import type { Reserva } from "@/core/reserva/domain/types";
-import { type Column, DataGrid } from "@/frontend/components/app/data-grid";
 import { humanize, StatusBadge } from "@/frontend/components/app/status-badge";
+import { Timeline } from "@/frontend/components/arc/timeline/timeline";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Dialog,
@@ -15,6 +14,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/frontend/components/ui/dialog";
+import { Skeleton } from "@/frontend/components/ui/skeleton";
 import { formatMoney, formatShortDate } from "@/frontend/lib/format";
 
 const Dato = ({ label, children }: { label: string; children: ReactNode }) => (
@@ -29,22 +29,6 @@ const fechaHora = (iso: string | null) =>
         ? `${formatShortDate(iso)} ${iso.length > 10 ? iso.slice(11, 16) : ""}`.trim()
         : "—";
 
-const PAGO_COLUMNS: Column<Pago>[] = [
-    { key: "fecha", header: "Fecha", cell: (p) => formatShortDate(p.fecha) },
-    {
-        key: "modalidad",
-        header: "Modalidad",
-        cell: (p) => humanize(p.modalidadPago),
-    },
-    { key: "op", header: "N° operación", cell: (p) => p.numOperacion ?? "—" },
-    {
-        key: "monto",
-        header: "Monto",
-        cell: (p) => formatMoney(p.monto),
-        className: "text-right",
-    },
-];
-
 /** Detalle de reserva (WIR_0015): datos, saldo destacado y pagos registrados. */
 export function ReservaDetalleDialog({
     reserva,
@@ -56,6 +40,7 @@ export function ReservaDetalleDialog({
     onPagar?: () => void;
 }) {
     const { usePagos } = useReservas();
+    const [ahora] = useState(() => Date.now());
     const pagos = usePagos({
         reservaId: reserva.id,
         page: 1,
@@ -128,7 +113,7 @@ export function ReservaDetalleDialog({
                             Saldo pendiente
                         </div>
                         <div
-                            className={`font-bold text-xl ${reserva.saldoPendiente > 0 ? "text-destructive" : "text-emerald-700 dark:text-emerald-300"}`}
+                            className={`font-bold text-xl ${reserva.saldoPendiente > 0 ? "text-destructive" : "text-emerald-700"}`}
                         >
                             {formatMoney(reserva.saldoPendiente)}
                         </div>
@@ -140,12 +125,38 @@ export function ReservaDetalleDialog({
                     className="grid gap-2"
                 >
                     <h3 className="font-medium text-sm">Pagos registrados</h3>
-                    <DataGrid
-                        columns={PAGO_COLUMNS}
-                        rows={pagos.data?.response.items}
-                        loading={pagos.isLoading}
-                        empty="Aún no hay pagos registrados."
-                    />
+                    {pagos.isLoading ? (
+                        <Skeleton className="h-16 w-full" />
+                    ) : pagos.data?.response.items.length ? (
+                        <Timeline
+                            label="Pagos de la reserva"
+                            now={ahora}
+                            locale="es-PE"
+                            maxHeight={260}
+                            events={pagos.data.response.items.map((p) => ({
+                                id: p.id,
+                                at:
+                                    p.fecha.length > 10
+                                        ? p.fecha
+                                        : `${p.fecha}T12:00:00Z`,
+                                actor: p.responsable,
+                                title: `registró un pago de ${formatMoney(p.monto)} (${humanize(p.modalidadPago)})`,
+                                meta:
+                                    [
+                                        p.numOperacion &&
+                                            `Op. ${p.numOperacion}`,
+                                        p.entidadBancaria,
+                                    ]
+                                        .filter(Boolean)
+                                        .join(" · ") || undefined,
+                                tone: "success" as const,
+                            }))}
+                        />
+                    ) : (
+                        <p className="text-muted-foreground text-sm">
+                            Aún no hay pagos registrados.
+                        </p>
+                    )}
                 </section>
 
                 <DialogFooter>

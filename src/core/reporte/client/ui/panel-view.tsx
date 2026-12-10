@@ -1,10 +1,14 @@
 "use client";
 
+import { CalendarX2 } from "lucide-react";
 import Link from "next/link";
 import { useReportes } from "@/core/reporte/client/hooks";
 import { type Column, DataGrid } from "@/frontend/components/app/data-grid";
 import { PageHeader } from "@/frontend/components/app/page-header";
 import { StatusBadge } from "@/frontend/components/app/status-badge";
+import { DonutChart } from "@/frontend/components/arc/donut-chart/donut-chart";
+import { EmptyState } from "@/frontend/components/arc/empty-state/empty-state";
+import { MetricCard } from "@/frontend/components/arc/metric-card/metric-card";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Card,
@@ -13,35 +17,34 @@ import {
     CardTitle,
 } from "@/frontend/components/ui/card";
 import { Skeleton } from "@/frontend/components/ui/skeleton";
-import { formatMoney, formatShortDate } from "@/frontend/lib/format";
+import { formatShortDate } from "@/frontend/lib/format";
 
 function Stat({
-    title,
+    label,
     value,
-    hint,
+    context,
+    money = false,
+    suffix,
 }: {
-    title: string;
-    value?: string;
-    hint?: string;
+    label: string;
+    value?: number;
+    context: string;
+    money?: boolean;
+    suffix?: string;
 }) {
+    if (value === undefined) {
+        return <Skeleton className="h-36 w-full rounded-2xl" />;
+    }
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="font-medium text-muted-foreground text-sm">
-                    {title}
-                </CardTitle>
-            </CardHeader>
-            <CardContent>
-                {value === undefined ? (
-                    <Skeleton className="h-8 w-28" />
-                ) : (
-                    <p className="font-semibold text-2xl">{value}</p>
-                )}
-                {hint && (
-                    <p className="mt-1 text-muted-foreground text-xs">{hint}</p>
-                )}
-            </CardContent>
-        </Card>
+        <MetricCard
+            label={label}
+            value={value}
+            context={context}
+            locale="es-PE"
+            prefix={money ? "S/ " : undefined}
+            suffix={suffix}
+            decimals={money ? 2 : suffix ? 1 : 0}
+        />
     );
 }
 
@@ -91,32 +94,47 @@ export function PanelView() {
             />
             <section
                 aria-label="Indicadores"
-                className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+                className="grid items-start gap-4 sm:grid-cols-2 xl:grid-cols-4"
             >
                 <Stat
-                    title="Ocupación"
-                    value={p ? `${p.ocupacion.toFixed(1)} %` : undefined}
+                    label="Ocupación"
+                    value={p ? Math.round(p.ocupacion * 10) / 10 : undefined}
+                    suffix=" %"
+                    context="Habitaciones ocupadas sobre el total"
                 />
                 <Stat
-                    title="Entradas de hoy"
-                    value={p?.entradasHoy.toString()}
-                />
-                <Stat title="Salidas de hoy" value={p?.salidasHoy.toString()} />
-                <Stat
-                    title="Ingresos de hoy"
-                    value={p ? formatMoney(p.ingresosHoy) : undefined}
+                    label="Entradas de hoy"
+                    value={p?.entradasHoy}
+                    context="Huéspedes que ingresan hoy"
                 />
                 <Stat
-                    title="Ingresos del mes"
-                    value={p ? formatMoney(p.ingresosMes) : undefined}
+                    label="Salidas de hoy"
+                    value={p?.salidasHoy}
+                    context="Huéspedes que se retiran hoy"
                 />
                 <Stat
-                    title="Dinero acumulado"
-                    value={p ? formatMoney(p.dineroAcumulado) : undefined}
+                    label="Ingresos de hoy"
+                    value={p?.ingresosHoy}
+                    money
+                    context="Pagos registrados hoy"
                 />
                 <Stat
-                    title="Cuentas pendientes"
-                    value={p ? formatMoney(p.cuentasPendientes) : undefined}
+                    label="Ingresos del mes"
+                    value={p?.ingresosMes}
+                    money
+                    context="Acumulado del mes en curso"
+                />
+                <Stat
+                    label="Dinero acumulado"
+                    value={p?.dineroAcumulado}
+                    money
+                    context="Total cobrado en caja"
+                />
+                <Stat
+                    label="Cuentas pendientes"
+                    value={p?.cuentasPendientes}
+                    money
+                    context="Saldo por cobrar"
                 />
                 <Card>
                     <CardHeader>
@@ -124,32 +142,41 @@ export function PanelView() {
                             Habitaciones por estado
                         </CardTitle>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="flex justify-center">
                         {h ? (
-                            <dl className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-                                <dt>Disponibles</dt>
-                                <dd className="text-right font-medium">
-                                    {h.disponibles}
-                                </dd>
-                                <dt>Reservadas</dt>
-                                <dd className="text-right font-medium">
-                                    {h.reservadas}
-                                </dd>
-                                <dt>Ocupadas</dt>
-                                <dd className="text-right font-medium">
-                                    {h.ocupadas}
-                                </dd>
-                                <dt>Mantenimiento</dt>
-                                <dd className="text-right font-medium">
-                                    {h.mantenimiento}
-                                </dd>
-                                <dt className="text-muted-foreground">Total</dt>
-                                <dd className="text-right text-muted-foreground">
-                                    {h.total}
-                                </dd>
-                            </dl>
+                            <DonutChart
+                                label="Habitaciones por estado"
+                                unit="hab."
+                                totalLabel="Total"
+                                size={160}
+                                thickness={18}
+                                groupBelow={0}
+                                data={[
+                                    {
+                                        key: "disponibles",
+                                        label: "Disponibles",
+                                        value: h.disponibles,
+                                    },
+                                    {
+                                        key: "reservadas",
+                                        label: "Reservadas",
+                                        value: h.reservadas,
+                                    },
+                                    {
+                                        key: "ocupadas",
+                                        label: "Ocupadas",
+                                        value: h.ocupadas,
+                                    },
+                                    {
+                                        key: "mantenimiento",
+                                        label: "Mantenimiento",
+                                        value: h.mantenimiento,
+                                    },
+                                ]}
+                                emptyLabel="Sin habitaciones registradas."
+                            />
                         ) : (
-                            <Skeleton className="h-20 w-full" />
+                            <Skeleton className="h-40 w-full" />
                         )}
                     </CardContent>
                 </Card>
@@ -164,12 +191,19 @@ export function PanelView() {
                         <Link href="/reservas">Ver reservas</Link>
                     </Button>
                 </div>
-                <DataGrid
-                    columns={columns}
-                    rows={entradas}
-                    loading={query.isLoading}
-                    empty="No hay entradas próximas."
-                />
+                {!query.isLoading && entradas?.length === 0 ? (
+                    <EmptyState
+                        title="No hay entradas próximas"
+                        description="Cuando existan reservas con ingreso próximo aparecerán aquí."
+                        icon={<CalendarX2 size={24} strokeWidth={1.5} />}
+                    />
+                ) : (
+                    <DataGrid
+                        columns={columns}
+                        rows={entradas}
+                        loading={query.isLoading}
+                    />
+                )}
             </section>
         </div>
     );

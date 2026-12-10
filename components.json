@@ -19,6 +19,10 @@
     },
     "iconLibrary": "lucide",
     "registries": {
-        "@uiarc": "https://uiarc.dev/r/{name}.json"
+        "@uiarc": "https://uiarc.dev/r/{name}.json",
+        "@affectui": "https://www.affectui.com/r/{name}.json",
+        "@kobra": "https://kobra.systems/r/{name}.json",
+        "@beui": "https://beui.dev/r/{name}.json",
+        "@watermelon": "https://registry.watermelon.sh/r/{name}.json"
     }
 }

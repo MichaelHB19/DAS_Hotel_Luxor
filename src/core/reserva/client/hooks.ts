@@ -40,13 +40,13 @@ export const useReservas = () => {
 
     const useList = (query: ReservaSearch) =>
         useQuery({
-            ...client.get.queryOptions({ query }),
+            ...client.get.queryOptions(query),
             placeholderData: keepPreviousData,
         });
 
     const useDisponibilidad = (query: DisponibilidadQuery, enabled: boolean) =>
         useQuery({
-            ...client.disponibilidad.get.queryOptions({ query }),
+            ...client.disponibilidad.get.queryOptions(query),
             enabled,
         });
 
@@ -109,7 +109,7 @@ export const useReservas = () => {
 
     // --- Endpoints de otros dominios que el flujo de reservas necesita ---
     const useHuespedes = (query: HuespedSearch, enabled = true) =>
-        useQuery({ ...api.huespedes.get.queryOptions({ query }), enabled });
+        useQuery({ ...api.huespedes.get.queryOptions(query), enabled });
 
     const useCreateHuesped = () =>
         useMutation(
@@ -122,7 +122,7 @@ export const useReservas = () => {
         );
 
     const usePagos = (query: PagoSearch, enabled = true) =>
-        useQuery({ ...api.pagos.get.queryOptions({ query }), enabled });
+        useQuery({ ...api.pagos.get.queryOptions(query), enabled });
 
     const useCreatePago = () =>
         useMutation(api.pagos.post.mutationOptions({ onSuccess: invalidate }));

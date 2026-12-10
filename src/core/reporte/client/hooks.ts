@@ -20,13 +20,13 @@ export const useReportes = () => {
     /** Reporte financiero; solo consulta cuando hay filtros aplicados (botón Generar). */
     const useFinanciero = (query: ReporteQuery | null) =>
         useQuery({
-            ...financiero.get.queryOptions({
-                query: query ?? {
+            ...financiero.get.queryOptions(
+                query ?? {
                     desde: "",
                     hasta: "",
                     estadoCuenta: "TODOS" as const,
                 },
-            }),
+            ),
             enabled: query !== null,
         });
 
@@ -41,7 +41,7 @@ export const useReportes = () => {
         );
 
     const useEstadisticas = (periodo: string) =>
-        useQuery(estadisticas.get.queryOptions({ query: { periodo } }));
+        useQuery(estadisticas.get.queryOptions({ periodo }));
 
     const useHistoricas = () => useQuery(historicas.get.queryOptions());
 

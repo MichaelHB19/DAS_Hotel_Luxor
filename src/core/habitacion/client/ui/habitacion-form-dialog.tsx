@@ -8,8 +8,14 @@ import {
 } from "@/core/habitacion/client/validation";
 import { TIPOS_HABITACION } from "@/core/habitacion/domain/schemas";
 import type { Habitacion } from "@/core/habitacion/domain/types";
-import { NativeSelect } from "@/frontend/components/app/native-select";
+import { AppSelect } from "@/frontend/components/app/native-select";
 import { humanize } from "@/frontend/components/app/status-badge";
+import {
+    Alert,
+    AlertContent,
+    AlertDescription,
+    AlertIcon,
+} from "@/frontend/components/motion/alert";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Dialog,
@@ -141,25 +147,22 @@ export function HabitacionFormDialog({
                             <form.Field name="tipo">
                                 {(field) => (
                                     <Field>
-                                        <FieldLabel htmlFor="hab-tipo">
-                                            Tipo *
-                                        </FieldLabel>
-                                        <NativeSelect
+                                        <AppSelect
                                             id="hab-tipo"
+                                            label="Tipo *"
                                             value={field.state.value}
-                                            onChange={(e) =>
+                                            onValueChange={(v) =>
                                                 field.handleChange(
-                                                    e.target
-                                                        .value as (typeof TIPOS_HABITACION)[number],
+                                                    v as (typeof TIPOS_HABITACION)[number],
                                                 )
                                             }
-                                        >
-                                            {TIPOS_HABITACION.map((t) => (
-                                                <option key={t} value={t}>
-                                                    {humanize(t)}
-                                                </option>
-                                            ))}
-                                        </NativeSelect>
+                                            options={TIPOS_HABITACION.map(
+                                                (t) => ({
+                                                    value: t,
+                                                    label: humanize(t),
+                                                }),
+                                            )}
+                                        />
                                     </Field>
                                 )}
                             </form.Field>
@@ -275,37 +278,41 @@ export function HabitacionFormDialog({
                                 <form.Field name="estado">
                                     {(field) => (
                                         <Field>
-                                            <FieldLabel htmlFor="hab-estado">
-                                                Estado inicial
-                                            </FieldLabel>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id="hab-estado"
+                                                label="Estado inicial"
                                                 value={field.state.value}
-                                                onChange={(e) =>
+                                                onValueChange={(v) =>
                                                     field.handleChange(
-                                                        e.target.value as
+                                                        v as
                                                             | "DISPONIBLE"
                                                             | "MANTENIMIENTO",
                                                     )
                                                 }
-                                            >
-                                                <option value="DISPONIBLE">
-                                                    Disponible
-                                                </option>
-                                                <option value="MANTENIMIENTO">
-                                                    Mantenimiento
-                                                </option>
-                                            </NativeSelect>
+                                                options={[
+                                                    {
+                                                        value: "DISPONIBLE",
+                                                        label: "Disponible",
+                                                    },
+                                                    {
+                                                        value: "MANTENIMIENTO",
+                                                        label: "Mantenimiento",
+                                                    },
+                                                ]}
+                                            />
                                             {field.state.value ===
                                                 "MANTENIMIENTO" && (
-                                                <p
-                                                    className="text-amber-700 text-xs dark:text-amber-300"
-                                                    role="status"
-                                                >
-                                                    La habitación pasará a
-                                                    estado Mantenimiento y no
-                                                    estará disponible.
-                                                </p>
+                                                <Alert variant="warning">
+                                                    <AlertIcon />
+                                                    <AlertContent>
+                                                        <AlertDescription>
+                                                            La habitación pasará
+                                                            a estado
+                                                            Mantenimiento y no
+                                                            estará disponible.
+                                                        </AlertDescription>
+                                                    </AlertContent>
+                                                </Alert>
                                             )}
                                         </Field>
                                     )}

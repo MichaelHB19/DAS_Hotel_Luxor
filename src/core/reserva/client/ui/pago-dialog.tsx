@@ -5,7 +5,7 @@ import { createPagoSchema, MODALIDADES } from "@/core/pago/domain/schemas";
 import type { CreatePago } from "@/core/pago/domain/types";
 import { useReservas } from "@/core/reserva/client/hooks";
 import type { Reserva } from "@/core/reserva/domain/types";
-import { NativeSelect } from "@/frontend/components/app/native-select";
+import { AppSelect } from "@/frontend/components/app/native-select";
 import { humanize } from "@/frontend/components/app/status-badge";
 import { Button } from "@/frontend/components/ui/button";
 import {
@@ -25,6 +25,7 @@ import {
 import { Input } from "@/frontend/components/ui/input";
 import { useAppForm } from "@/frontend/hooks/use-tanstack-form";
 import { formatMoney } from "@/frontend/lib/format";
+import { FechaPicker } from "./fecha-picker";
 import { getFieldErrors } from "./form-utils";
 
 /** Registrar pago de una reserva (ESP-0025). Transferencia exige datos bancarios (AVI_0009). */
@@ -148,25 +149,20 @@ export function PagoDialog({
                         <form.Field name="modalidadPago">
                             {(field) => (
                                 <Field>
-                                    <FieldLabel htmlFor="pago-modalidad">
-                                        Modalidad de pago *
-                                    </FieldLabel>
-                                    <NativeSelect
+                                    <AppSelect
                                         id="pago-modalidad"
+                                        label="Modalidad de pago *"
                                         value={field.state.value}
-                                        onChange={(e) =>
+                                        onValueChange={(v) =>
                                             field.handleChange(
-                                                e.target
-                                                    .value as (typeof MODALIDADES)[number],
+                                                v as (typeof MODALIDADES)[number],
                                             )
                                         }
-                                    >
-                                        {MODALIDADES.map((m) => (
-                                            <option key={m} value={m}>
-                                                {humanize(m)}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
+                                        options={MODALIDADES.map((m) => ({
+                                            value: m,
+                                            label: humanize(m),
+                                        }))}
+                                    />
                                 </Field>
                             )}
                         </form.Field>
@@ -192,13 +188,9 @@ export function PagoDialog({
                                                     !field.state.meta.isValid;
                                                 return (
                                                     <Field data-invalid={bad}>
-                                                        <FieldLabel htmlFor="pago-acreditacion">
-                                                            Fecha de
-                                                            acreditación *
-                                                        </FieldLabel>
-                                                        <Input
+                                                        <FechaPicker
                                                             id="pago-acreditacion"
-                                                            type="date"
+                                                            label="Fecha de acreditación *"
                                                             value={
                                                                 field.state
                                                                     .value ?? ""
@@ -206,14 +198,13 @@ export function PagoDialog({
                                                             onBlur={
                                                                 field.handleBlur
                                                             }
-                                                            onChange={(e) =>
+                                                            onChange={(v) =>
                                                                 field.handleChange(
-                                                                    e.target
-                                                                        .value ||
+                                                                    v ||
                                                                         undefined,
                                                                 )
                                                             }
-                                                            aria-invalid={bad}
+                                                            invalid={bad}
                                                         />
                                                         {bad && (
                                                             <FieldError

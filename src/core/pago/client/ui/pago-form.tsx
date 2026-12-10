@@ -8,7 +8,8 @@ import {
     updatePagoSchema,
 } from "@/core/pago/domain/schemas";
 import type { Pago } from "@/core/pago/domain/types";
-import { NativeSelect } from "@/frontend/components/app/native-select";
+import { Combobox } from "@/frontend/components/arc/combobox/combobox";
+import { FechaField, SelectField } from "@/frontend/components/arc-fields";
 import { Button } from "@/frontend/components/ui/button";
 import {
     Field,
@@ -91,6 +92,9 @@ type ReservaOpcion = {
     estado: string;
 };
 
+const etiquetaReserva = (r: ReservaOpcion) =>
+    `${r.huespedNombre} · Hab. ${r.habitacionNumero} · ${formatShortDate(r.fechaIngreso)} al ${formatShortDate(r.fechaSalida)} · Saldo ${formatMoney(r.saldoPendiente)}`;
+
 function ReservaPicker({
     value,
     onSelect,
@@ -106,68 +110,37 @@ function ReservaPicker({
     const opciones = (query.data?.response?.items ?? []).filter(
         (r) => r.estado !== "CANCELADA" && r.saldoPendiente > 0,
     );
+    // La reserva elegida se conserva aunque cambie la búsqueda.
+    const todas =
+        value && !opciones.some((r) => r.id === value.id)
+            ? [value, ...opciones]
+            : opciones;
 
-    if (value) {
-        return (
-            <div className="flex items-center justify-between gap-2 rounded-md border p-2 text-sm">
-                <span>
-                    <strong>{value.huespedNombre}</strong> · Hab.{" "}
-                    {value.habitacionNumero} ·{" "}
-                    {formatShortDate(value.fechaIngreso)} al{" "}
-                    {formatShortDate(value.fechaSalida)} · Saldo{" "}
-                    {formatMoney(value.saldoPendiente)}
-                </span>
-                <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onSelect(null)}
-                >
-                    Cambiar
-                </Button>
-            </div>
-        );
-    }
     return (
-        <div className="flex flex-col gap-1">
-            <Input
-                id="pag-reserva"
-                type="search"
-                aria-invalid={invalid}
-                placeholder="Buscar por huésped, documento o habitación (mín. 2 letras)"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                autoComplete="off"
-            />
-            {q.trim().length >= 2 && (
-                <ul
-                    id="pag-reserva-lista"
-                    aria-label="Reservas con saldo pendiente"
-                    className="max-h-48 overflow-y-auto rounded-md border"
-                >
-                    {opciones.length === 0 && !query.isLoading && (
-                        <li className="p-2 text-muted-foreground text-sm">
-                            No hay reservas con saldo pendiente.
-                        </li>
-                    )}
-                    {opciones.map((r) => (
-                        <li key={r.id}>
-                            <button
-                                type="button"
-                                className="w-full px-3 py-2 text-left text-sm hover:bg-accent focus-visible:bg-accent"
-                                onClick={() => onSelect(r)}
-                            >
-                                <strong>{r.huespedNombre}</strong> · Hab.{" "}
-                                {r.habitacionNumero} ·{" "}
-                                {formatShortDate(r.fechaIngreso)} al{" "}
-                                {formatShortDate(r.fechaSalida)} · Saldo{" "}
-                                {formatMoney(r.saldoPendiente)}
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </div>
+        <Combobox
+            id="pag-reserva"
+            label="Reserva *"
+            aria-invalid={invalid}
+            autoComplete="off"
+            placeholder="Buscar por huésped, documento o habitación (mín. 2 letras)"
+            emptyMessage={
+                q.trim().length < 2
+                    ? "Escriba al menos 2 letras para buscar."
+                    : query.isLoading
+                      ? "Buscando…"
+                      : "No hay reservas con saldo pendiente."
+            }
+            filterLocally={false}
+            onQueryChange={setQ}
+            value={value?.id ?? ""}
+            options={todas.map((r) => ({
+                value: r.id,
+                label: etiquetaReserva(r),
+            }))}
+            onValueChange={(id) =>
+                onSelect(todas.find((r) => r.id === id) ?? null)
+            }
+        />
     );
 }
 
@@ -201,7 +174,7 @@ export function PagoForm({
     const transferField = (
         name: "numOperacion" | "entidadBancaria" | "fechaAcreditacion",
         label: string,
-        type = "text",
+        type: "text" | "date" = "text",
     ) => (
         <form.Subscribe
             selector={(s) => s.values.modalidadPago === "TRANSFERENCIA"}
@@ -215,21 +188,40 @@ export function PagoForm({
                             field.state.meta.errors.length > 0;
                         return (
                             <Field data-invalid={hasError}>
-                                <FieldLabel htmlFor={`pag-${name}`}>
-                                    {label}
-                                    {transf && " *"}
-                                </FieldLabel>
-                                <Input
-                                    id={`pag-${name}`}
-                                    type={type}
-                                    disabled={!transf}
-                                    value={transf ? field.state.value : ""}
-                                    onBlur={field.handleBlur}
-                                    onChange={(e) =>
-                                        field.handleChange(e.target.value)
-                                    }
-                                    aria-invalid={hasError}
-                                />
+                                {type === "date" ? (
+                                    <FechaField
+                                        id={`pag-${name}`}
+                                        label={`${label}${transf ? " *" : ""}`}
+                                        disabled={!transf}
+                                        value={transf ? field.state.value : ""}
+                                        onValueChange={(v) => {
+                                            field.handleChange(v);
+                                            field.handleBlur();
+                                        }}
+                                        aria-invalid={hasError}
+                                    />
+                                ) : (
+                                    <>
+                                        <FieldLabel htmlFor={`pag-${name}`}>
+                                            {label}
+                                            {transf && " *"}
+                                        </FieldLabel>
+                                        <Input
+                                            id={`pag-${name}`}
+                                            disabled={!transf}
+                                            value={
+                                                transf ? field.state.value : ""
+                                            }
+                                            onBlur={field.handleBlur}
+                                            onChange={(e) =>
+                                                field.handleChange(
+                                                    e.target.value,
+                                                )
+                                            }
+                                            aria-invalid={hasError}
+                                        />
+                                    </>
+                                )}
                                 {hasError && (
                                     <FieldError
                                         errors={errorsOf(
@@ -272,9 +264,6 @@ export function PagoForm({
                                     field.state.meta.errors.length > 0;
                                 return (
                                     <Field data-invalid={hasError}>
-                                        <FieldLabel htmlFor="pag-reserva">
-                                            Reserva *
-                                        </FieldLabel>
                                         <ReservaPicker
                                             value={reserva}
                                             invalid={hasError}
@@ -340,23 +329,21 @@ export function PagoForm({
                 <form.Field name="modalidadPago">
                     {(field) => (
                         <Field>
-                            <FieldLabel htmlFor="pag-modalidad">
-                                Modalidad de pago *
-                            </FieldLabel>
-                            <NativeSelect
+                            <SelectField
                                 id="pag-modalidad"
+                                label="Modalidad de pago *"
                                 value={field.state.value}
-                                onChange={(e) =>
-                                    field.handleChange(
-                                        e.target.value as Modalidad,
-                                    )
+                                options={[
+                                    { value: "EFECTIVO", label: "Efectivo" },
+                                    {
+                                        value: "TRANSFERENCIA",
+                                        label: "Transferencia",
+                                    },
+                                ]}
+                                onValueChange={(v) =>
+                                    field.handleChange(v as Modalidad)
                                 }
-                            >
-                                <option value="EFECTIVO">Efectivo</option>
-                                <option value="TRANSFERENCIA">
-                                    Transferencia
-                                </option>
-                            </NativeSelect>
+                            />
                         </Field>
                     )}
                 </form.Field>

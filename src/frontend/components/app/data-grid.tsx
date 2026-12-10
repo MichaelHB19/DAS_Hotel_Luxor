@@ -1,7 +1,8 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Button } from "@/frontend/components/ui/button";
+import { EmptyState } from "@/frontend/components/arc/empty-state/empty-state";
+import { Pagination } from "@/frontend/components/arc/pagination/pagination";
 import { Skeleton } from "@/frontend/components/ui/skeleton";
 import {
     Table,
@@ -80,9 +81,12 @@ export function DataGrid<T extends { id: string }>({
                         <TableRow>
                             <TableCell
                                 colSpan={columns.length}
-                                className="py-10 text-center text-muted-foreground"
+                                className="py-6"
                             >
-                                {empty}
+                                <EmptyState
+                                    title="Sin registros"
+                                    description={empty}
+                                />
                             </TableCell>
                         </TableRow>
                     )}
@@ -95,27 +99,12 @@ export function DataGrid<T extends { id: string }>({
                             ? `${total} registro${total === 1 ? "" : "s"}`
                             : ""}
                     </span>
-                    <div className="flex items-center gap-2">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page <= 1}
-                            onClick={() => onPageChange(page - 1)}
-                        >
-                            Anterior
-                        </Button>
-                        <span>
-                            Página {page} de {Math.max(pageCount, 1)}
-                        </span>
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            disabled={page >= pageCount}
-                            onClick={() => onPageChange(page + 1)}
-                        >
-                            Siguiente
-                        </Button>
-                    </div>
+                    <Pagination
+                        page={page}
+                        pageCount={Math.max(pageCount, 1)}
+                        onPageChange={onPageChange}
+                        label="Paginación de la tabla"
+                    />
                 </div>
             )}
         </div>

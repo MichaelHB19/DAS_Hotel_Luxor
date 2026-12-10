@@ -13,7 +13,7 @@ import {
 } from "@/core/reserva/client/validation";
 import { ORIGENES } from "@/core/reserva/domain/schemas";
 import type { Reserva } from "@/core/reserva/domain/types";
-import { NativeSelect } from "@/frontend/components/app/native-select";
+import { AppSelect } from "@/frontend/components/app/native-select";
 import { humanize } from "@/frontend/components/app/status-badge";
 import { Button } from "@/frontend/components/ui/button";
 import {
@@ -33,6 +33,7 @@ import {
 import { Input } from "@/frontend/components/ui/input";
 import { useAppForm } from "@/frontend/hooks/use-tanstack-form";
 import { formatMoney } from "@/frontend/lib/format";
+import { FechaPicker } from "./fecha-picker";
 import { getFieldErrors } from "./form-utils";
 import { HuespedPicker } from "./huesped-picker";
 
@@ -153,17 +154,16 @@ export function ReservaFormDialog({
                 const bad = !field.state.meta.isValid;
                 return (
                     <Field data-invalid={bad}>
-                        <FieldLabel htmlFor={id}>{label} *</FieldLabel>
-                        <Input
+                        <FechaPicker
                             id={id}
-                            type="date"
+                            label={`${label} *`}
                             value={field.state.value}
                             onBlur={field.handleBlur}
-                            onChange={(e) => {
-                                field.handleChange(e.target.value);
+                            onChange={(v) => {
+                                field.handleChange(v);
                                 invalidarBusqueda();
                             }}
-                            aria-invalid={bad}
+                            invalid={bad}
                         />
                         {bad && <FieldError errors={getFieldErrors(field)} />}
                     </Field>
@@ -240,24 +240,20 @@ export function ReservaFormDialog({
                                     "res-salida",
                                 )}
                                 <Field>
-                                    <FieldLabel htmlFor="res-tipo">
-                                        Tipo de habitación
-                                    </FieldLabel>
-                                    <NativeSelect
+                                    <AppSelect
                                         id="res-tipo"
+                                        label="Tipo de habitación"
                                         value={tipo}
-                                        onChange={(e) => {
-                                            setTipo(e.target.value);
+                                        emptyLabel="Todos"
+                                        onValueChange={(v) => {
+                                            setTipo(v);
                                             invalidarBusqueda();
                                         }}
-                                    >
-                                        <option value="">Todos</option>
-                                        {TIPOS_HABITACION.map((t) => (
-                                            <option key={t} value={t}>
-                                                {humanize(t)}
-                                            </option>
-                                        ))}
-                                    </NativeSelect>
+                                        options={TIPOS_HABITACION.map((t) => ({
+                                            value: t,
+                                            label: humanize(t),
+                                        }))}
+                                    />
                                 </Field>
                             </div>
                             <div>
@@ -280,45 +276,30 @@ export function ReservaFormDialog({
                                         !field.state.meta.isValid;
                                     return (
                                         <Field data-invalid={bad}>
-                                            <FieldLabel htmlFor="res-habitacion">
-                                                Habitación disponible *
-                                            </FieldLabel>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id="res-habitacion"
+                                                label="Habitación disponible *"
                                                 value={field.state.value}
                                                 disabled={!disp}
-                                                onBlur={field.handleBlur}
-                                                onChange={(e) =>
-                                                    field.handleChange(
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                aria-invalid={bad}
-                                            >
-                                                <option value="">
-                                                    {!disp
+                                                placeholder={
+                                                    !disp
                                                         ? "Busque disponibilidad primero"
                                                         : disp.habitaciones
                                                                 .length
                                                           ? "Seleccione una habitación"
-                                                          : "No hay habitaciones libres"}
-                                                </option>
-                                                {disp?.habitaciones.map((h) => (
-                                                    <option
-                                                        key={h.id}
-                                                        value={h.id}
-                                                    >
-                                                        {h.numero} ·{" "}
-                                                        {humanize(h.tipo)} ·
-                                                        cap. {h.capacidadMaxima}{" "}
-                                                        ·{" "}
-                                                        {formatMoney(
-                                                            h.tarifaBase,
-                                                        )}
-                                                        /noche
-                                                    </option>
-                                                ))}
-                                            </NativeSelect>
+                                                          : "No hay habitaciones libres"
+                                                }
+                                                onValueChange={(v) => {
+                                                    field.handleChange(v);
+                                                    field.handleBlur();
+                                                }}
+                                                options={(
+                                                    disp?.habitaciones ?? []
+                                                ).map((h) => ({
+                                                    value: h.id,
+                                                    label: `${h.numero} · ${humanize(h.tipo)} · cap. ${h.capacidadMaxima} · ${formatMoney(h.tarifaBase)}/noche`,
+                                                }))}
+                                            />
                                             {bad && (
                                                 <FieldError
                                                     errors={getFieldErrors(
@@ -384,25 +365,20 @@ export function ReservaFormDialog({
                                 <form.Field name="origen">
                                     {(field) => (
                                         <Field>
-                                            <FieldLabel htmlFor="res-origen">
-                                                Origen *
-                                            </FieldLabel>
-                                            <NativeSelect
+                                            <AppSelect
                                                 id="res-origen"
+                                                label="Origen *"
                                                 value={field.state.value}
-                                                onChange={(e) =>
+                                                onValueChange={(v) =>
                                                     field.handleChange(
-                                                        e.target
-                                                            .value as (typeof ORIGENES)[number],
+                                                        v as (typeof ORIGENES)[number],
                                                     )
                                                 }
-                                            >
-                                                {ORIGENES.map((o) => (
-                                                    <option key={o} value={o}>
-                                                        {ORIGEN_LABEL[o]}
-                                                    </option>
-                                                ))}
-                                            </NativeSelect>
+                                                options={ORIGENES.map((o) => ({
+                                                    value: o,
+                                                    label: ORIGEN_LABEL[o],
+                                                }))}
+                                            />
                                         </Field>
                                     )}
                                 </form.Field>
@@ -470,30 +446,31 @@ export function ReservaFormDialog({
                                     <form.Field name="estado">
                                         {(field) => (
                                             <Field>
-                                                <FieldLabel htmlFor="res-estado">
-                                                    Estado inicial
-                                                </FieldLabel>
-                                                <NativeSelect
+                                                <AppSelect
                                                     id="res-estado"
+                                                    label="Estado inicial"
                                                     value={
                                                         field.state.value ??
                                                         "PENDIENTE"
                                                     }
-                                                    onChange={(e) =>
+                                                    onValueChange={(v) =>
                                                         field.handleChange(
-                                                            e.target.value as
+                                                            v as
                                                                 | "PENDIENTE"
                                                                 | "CONFIRMADA",
                                                         )
                                                     }
-                                                >
-                                                    <option value="PENDIENTE">
-                                                        Pendiente
-                                                    </option>
-                                                    <option value="CONFIRMADA">
-                                                        Confirmada
-                                                    </option>
-                                                </NativeSelect>
+                                                    options={[
+                                                        {
+                                                            value: "PENDIENTE",
+                                                            label: "Pendiente",
+                                                        },
+                                                        {
+                                                            value: "CONFIRMADA",
+                                                            label: "Confirmada",
+                                                        },
+                                                    ]}
+                                                />
                                             </Field>
                                         )}
                                     </form.Field>

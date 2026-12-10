@@ -13,7 +13,7 @@ export const useHabitaciones = () => {
         queryClient.invalidateQueries({ queryKey: LIST_KEY });
 
     const useList = (query: HabitacionSearch) =>
-        useQuery(client.get.queryOptions({ query }));
+        useQuery(client.get.queryOptions(query));
 
     const useCreate = () =>
         useMutation(client.post.mutationOptions({ onSuccess: invalidate }));
